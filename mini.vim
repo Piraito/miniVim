@@ -1,4 +1,4 @@
-" miniVim 0.2.0 · Vim 8.2+ para terminal
+" miniVim 0.3.0 · Vim 8.2+ para terminal
 set nocompatible
 scriptencoding utf-8
 let &runtimepath = escape($VIMRUNTIME, ', ')
@@ -48,7 +48,12 @@ if &t_Co >= 256
 endif
 set statusline=\ %<%f\ %m%r%=%y\ \ %l:%c
 function! MiniBar() abort
-  let bar = '%#TabLineSel# miniVim %#TabLineFill# '
+  let label = s:Label()
+  if s:mode ==# 'compacto' || &columns < 70
+    let title = &columns < 46 ? (s:choice ==# 'auto' ? 'A/' : '') . toupper(s:mode[0]) : label
+    return '%#TabLineSel# ' . title . ' %#TabLineFill# %t%m%=%#TabLine# ' . tabpagenr() . '/' . tabpagenr('$') . ' '
+  endif
+  let bar = '%#TabLineSel# ' . (&columns >= 110 ? 'miniVim ' : '') . label . ' %#TabLineFill# '
   for t in range(1, tabpagenr('$'))
     let b = tabpagebuflist(t)[tabpagewinnr(t)-1]
     let name = fnamemodify(bufname(b), ':t')
@@ -60,97 +65,270 @@ function! MiniBar() abort
     let bar .= (t == tabpagenr() ? '%#TabLineSel#' : '%#TabLine#') . '%' . t . 'T '
           \ . substitute(strcharpart(name, 0, 23), '%', '%%', 'g') . (getbufvar(b, '&modified') ? ' + ' : ' ') . '%T'
   endfor
-  return bar . '%#TabLineFill#%=' . (&columns >= 75 ? ' F2 Árbol  F3 Abrir  F4 Terminal  F5 Git  ' : '') . 'F9 Ayuda  F12 Codex '
+  return bar . '%#TabLineFill#%=' . (&columns >= 110 ? ' F2 Árbol  F3 Abrir  F4 Terminal  F5 Git  ' : '') . 'F9 Ayuda  F12 Codex '
 endfunction
 set tabline=%!MiniBar()
-function! s:Tree() abort
-  Lexplore
+" La preferencia es común a toda la sesión. Cada pestaña conserva su editor.
+let s:modes = ['auto', 'compacto', 'intermedio', 'completo']
+let s:choice = 'auto'
+let s:busy = 0
+function! s:Detect() abort
+  if s:choice !=# 'auto' | return s:choice | endif
+  if &columns < 80 || &lines < 20 | return 'compacto' | endif
+  return &columns >= 110 && &lines >= 30 ? 'completo' : 'intermedio'
 endfunction
-function! s:Editor() abort
-  if &buftype ==# '' && &filetype !=# 'netrw' | return | endif
-  for w in getwininfo()
-    if w.tabnr == tabpagenr() && getbufvar(w.bufnr, '&buftype') ==# '' && getbufvar(w.bufnr, '&filetype') !=# 'netrw'
-      call win_gotoid(w.winid)
-      return
-    endif
+let s:mode = s:Detect()
+function! s:Label() abort
+  return (s:choice ==# 'auto' ? 'auto/' : '') . s:mode
+endfunction
+function! s:Kind(b) abort
+  if getbufvar(a:b, '&filetype') ==# 'netrw' | return 'tree' | endif
+  if getbufvar(a:b, 'mini_codex', 0) | return 'codex' | endif
+  if getbufvar(a:b, 'mini_shell', 0) | return 'shell' | endif
+  if getbufvar(a:b, 'mini_help', 0) | return 'help' | endif
+  let type = getbufvar(a:b, '&buftype')
+  return empty(type) ? 'edit' : type
+endfunction
+function! s:Find(kind) abort
+  for n in range(1, winnr('$'))
+    if s:Kind(winbufnr(n)) ==# a:kind | return win_getid(n) | endif
   endfor
-  rightbelow vnew
+  return 0
 endfunction
-function! s:Start() abort
-  if &columns >= 90 && &filetype !=# 'netrw'
-    call s:Tree()
-    call s:Editor()
+function! s:Remember() abort
+  if s:Kind(bufnr('%')) ==# 'edit'
+    let t:mini_editor = bufnr('%')
+    let t:mini_view = winsaveview()
   endif
 endfunction
+function! s:Back() abort
+  let b = get(t:, 'mini_editor', -1)
+  if b > 0 && bufexists(b) && s:Kind(b) ==# 'edit'
+    execute 'hide buffer ' . b
+    call winrestview(get(t:, 'mini_view', {}))
+  else
+    hide enew
+  endif
+  setlocal winfixwidth< winfixheight< statusline< number<
+endfunction
+function! s:Dismiss() abort
+  if winnr('$') == 1
+    call s:Back()
+  else
+    hide
+  endif
+endfunction
+function! s:Editor() abort
+  if s:Kind(bufnr('%')) ==# 'edit' | return | endif
+  let id = s:Find('edit')
+  if id
+    call win_gotoid(id)
+  else
+    call s:Back()
+  endif
+endfunction
+function! s:Room() abort
+  call s:Editor()
+  call s:Remember()
+  if s:mode !=# 'completo' && winnr('$') > 1
+    hide only
+  endif
+endfunction
+function! s:Expand() abort
+  if s:mode ==# 'compacto'
+    if winnr('$') > 1 | hide only | endif
+    " Lexplore fija la segunda ventana como destino al abrir un archivo.
+    let g:netrw_chgwin = 0
+  endif
+endfunction
+function! s:Tree() abort
+  let tree = s:Find('tree')
+  if tree
+    call win_gotoid(tree)
+    call s:Dismiss()
+    return
+  endif
+  call s:Room()
+  let g:netrw_winsize = s:mode ==# 'intermedio' ? 32 : 26
+  Lexplore
+  call s:Expand()
+endfunction
+function! s:Split(vertical) abort
+  call s:Editor()
+  if s:mode ==# 'compacto'
+    tab split
+  elseif s:mode ==# 'intermedio' && winnr('$') == 2
+        \ && count(map(tabpagebuflist(), 's:Kind(v:val)'), 'edit') == 2
+    wincmd w
+  else
+    call s:Room()
+    execute a:vertical ? 'vsplit' : 'split'
+  endif
+endfunction
+function! s:Position(kind) abort
+  if s:mode ==# 'compacto' | return | endif
+  if a:kind ==# 'codex' && (&columns >= 120 || (s:mode ==# 'intermedio' && &columns >= 100))
+    wincmd L
+    execute 'vertical resize ' . min([82, &columns * 42 / 100])
+  elseif a:kind ==# 'codex' || a:kind ==# 'shell'
+    wincmd J
+    execute 'resize ' . (a:kind ==# 'shell' ? min([10, &lines / 3]) : &lines / 2)
+  endif
+endfunction
+function! s:Fit() abort
+  if s:busy | return | endif
+  let s:busy = 1
+  try
+    let s:mode = s:Detect()
+    let g:netrw_chgwin = s:mode ==# 'compacto' ? 0 : 2
+    let g:netrw_browse_split = s:mode ==# 'compacto' ? 0 : 4
+    let key = [s:mode, &lines, &columns]
+    if get(t:, 'mini_size', []) ==# key | return | endif
+    let old = get(t:, 'mini_size', [''])[0]
+    let t:mini_size = key
+    let active = win_getid()
+    let kind = s:Kind(bufnr('%'))
+    if kind ==# 'terminal' | return | endif
+    call s:Remember()
+    let editor = s:Find('edit')
+    if kind !=# 'edit' && editor
+      call win_execute(editor, 'call ' . expand('<SID>') . 'Remember()')
+    endif
+    if s:mode ==# 'compacto'
+      call s:Expand()
+      return
+    endif
+    if s:mode ==# 'intermedio' && winnr('$') > 2
+      let handles = map(range(1, winnr('$')), 'win_getid(v:val)')
+      call remove(handles, index(handles, active))
+      " Al reducir, priorizar el foco, el editor y los procesos interactivos.
+      let keep = kind !=# 'edit' && editor ? editor : 0
+      for k in ['codex', 'shell', 'edit', 'tree']
+        if keep | break | endif
+        for id in handles
+          if s:Kind(winbufnr(win_id2win(id))) ==# k | let keep = id | break | endif
+        endfor
+      endfor
+      for id in handles
+        if id != keep && win_id2win(id) | call win_execute(id, 'hide') | endif
+      endfor
+    endif
+    if old ==# 'compacto' && kind !=# 'edit' && !s:Find('edit')
+      if kind ==# 'tree'
+        rightbelow vnew
+      else
+        leftabove new
+      endif
+      call s:Back()
+    endif
+    if s:mode ==# 'completo' && old !=# 'completo' && !s:Find('tree') && s:Find('edit')
+      call s:Tree()
+    endif
+    if s:Find('tree') && old ==# 'compacto'
+      call win_execute(s:Find('tree'), 'vertical resize ' . (&columns / 4))
+    endif
+    for tool in ['shell', 'codex']
+      let id = s:Find(tool)
+      if id && winnr('$') > 1
+        call win_gotoid(id)
+        call s:Position(tool)
+      endif
+    endfor
+    if win_id2win(active) | call win_gotoid(active) | endif
+  finally
+    let s:busy = 0
+    redrawtabline
+  endtry
+endfunction
+function! s:Mode(name) abort
+  if empty(a:name)
+    echo s:Label() . '  ' . &columns . ' × ' . &lines
+    return
+  endif
+  if index(s:modes, a:name) < 0
+    echo 'Uso: Modo auto | compacto | intermedio | completo'
+    return
+  endif
+  let s:choice = a:name
+  call s:Fit()
+endfunction
+function! s:Modes(lead, line, pos) abort
+  return filter(copy(s:modes), 'stridx(v:val, a:lead) == 0')
+endfunction
+command! -nargs=? -complete=customlist,<SID>Modes Modo call <SID>Mode(<q-args>)
+function! s:NextMode() abort
+  call s:Mode(s:modes[(index(s:modes, s:choice)+1) % len(s:modes)])
+endfunction
+nnoremap <silent> <Space>m :call <SID>NextMode()<CR>
+nnoremap <silent> <Space>a :Modo auto<CR>
+nnoremap <silent> <Space>1 :Modo compacto<CR>
+nnoremap <silent> <Space>2 :Modo intermedio<CR>
+nnoremap <silent> <Space>3 :Modo completo<CR>
 augroup miniVim
   autocmd!
-  autocmd VimEnter * call <SID>Start()
+  autocmd VimEnter,VimResized * call <SID>Fit()
+  autocmd TabEnter * if exists('t:mini_size') | call <SID>Fit() | else | let t:mini_size = [s:mode, &lines, &columns] | endif
   autocmd FileType netrw,qf setlocal nonumber
   autocmd FileType netrw nnoremap <buffer> <silent> <F2> :call <SID>Tree()<CR>
   autocmd FileType python setlocal expandtab shiftwidth=4 softtabstop=4
   autocmd FileType yaml,json,javascript,typescript,vue setlocal expandtab shiftwidth=2 softtabstop=2
 augroup END
-let s:term = -1
-function! s:Terminal() abort
-  let prev = get(t:, 'mini_prev', 0)
-  let win = s:term > 0 ? bufwinid(s:term) : -1
-  if s:term > 0 && win > 0
-    if winnr('$') > 1
-      call win_execute(win, 'hide')
-      if prev > 0 && win_id2win(prev) | call win_gotoid(prev) | endif
-    endif
-    return
-  endif
-  let t:mini_prev = win_getid()
-  if s:term > 0 && bufexists(s:term) && term_getstatus(s:term) =~# 'running'
-    execute 'botright sbuffer ' . s:term
-    resize 10
-  else
-    botright 10new
-    let s:term = term_start([&shell], {'curwin':1, 'cwd':s:root, 'term_finish':'close'})
-    if s:term <= 0 | echoerr 'No se pudo abrir la terminal' | endif
+let s:jobs = {'shell': -1, 'codex': -1}
+function! s:Cleanup(b, timer) abort
+  " Evitar que exit o /quit cierre la última ventana de la pestaña.
+  for id in win_findbuf(a:b)
+    call win_execute(id, 'call ' . expand('<SID>') . 'Dismiss()')
+  endfor
+  if bufexists(a:b) && getbufvar(a:b, '&buftype') ==# 'terminal'
+    execute 'silent! bwipeout ' . a:b
   endif
 endfunction
-" Una sesión de Codex por instancia, separada del shell de F4.
-let s:codex = -1
-function! s:Codex() abort
-  let win = s:codex > 0 ? bufwinid(s:codex) : -1
+function! s:Exited(kind, job, status) abort
+  let b = s:jobs[a:kind]
+  if b > 0 && bufexists(b) && term_getjob(b) is a:job
+    let s:jobs[a:kind] = -1
+    call timer_start(20, function('s:Cleanup', [b]))
+  endif
+endfunction
+function! s:Panel(kind) abort
+  let b = s:jobs[a:kind]
+  let win = b > 0 ? bufwinid(b) : -1
   if win > 0
-    if winnr('$') == 1 | leftabove new | endif
-    if win_id2win(win) | call win_execute(win, 'hide') | endif
-    let prev = get(t:, 'codex_prev', 0)
-    if win_id2win(prev) | call win_gotoid(prev) | endif
-    checktime
+    call win_gotoid(win)
+    call s:Dismiss()
+    let prev = get(t:, 'prev_' . a:kind, 0)
+    if prev && win_id2win(prev) | call win_gotoid(prev) | endif
+    if a:kind ==# 'codex' | checktime | endif
     return
   endif
-  let running = s:codex > 0 && bufexists(s:codex) && term_getstatus(s:codex) =~# 'running'
-  if !running && !executable('codex')
+  let running = b > 0 && bufexists(b) && term_getstatus(b) =~# 'running'
+  if a:kind ==# 'codex' && !running && !executable('codex')
     echohl WarningMsg
     echo 'Falta Codex CLI en PATH. Consulta el README de miniVim.'
     echohl None
     return
   endif
-  let t:codex_prev = win_getid()
-  let side = &columns >= 120
-  let placement = side ? 'botright vertical ' : 'botright '
-  execute placement . (running ? 'sbuffer ' . s:codex : 'new')
-  if side
-    execute 'vertical resize ' . min([82, &columns * 42 / 100])
-  else
-    execute 'resize ' . max([8, &lines / 2])
-  endif
+  call s:Room()
+  let t:['prev_' . a:kind] = win_getid()
+  execute running ? 'botright sbuffer ' . b : 'botright new'
   if !running
-    let s:codex = term_start(['codex'], {'curwin':1, 'cwd':s:root, 'term_finish':'close'})
-    if s:codex <= 0
+    let cmd = a:kind ==# 'codex' ? ['codex'] : [&shell]
+    let b = term_start(cmd, {'curwin':1, 'cwd':s:root, 'exit_cb':function('s:Exited', [a:kind])})
+    if b <= 0
       close
-      echoerr 'No se pudo iniciar Codex CLI'
+      echoerr 'No se pudo iniciar ' . cmd[0]
       return
     endif
-    let b:mini_codex = 1
+    let s:jobs[a:kind] = b
+    call setbufvar(b, 'mini_' . a:kind, 1)
   endif
-  let &l:statusline = ' Codex  |  F12 ocultar  |  /quit salir'
+  if a:kind ==# 'codex'
+    let &l:statusline = ' Codex  |  F12 ocultar  |  /quit salir'
+  endif
+  call s:Expand()
+  call s:Position(a:kind)
 endfunction
-command! Codex call <SID>Codex()
+command! Codex call <SID>Panel('codex')
 nnoremap <silent> <F12> :Codex<CR>
 inoremap <silent> <F12> <Esc>:Codex<CR>
 tnoremap <silent> <F12> <C-W>:Codex<CR>
@@ -185,10 +363,18 @@ function! s:Search(files) abort
   if len(items) == 1
     cfirst
   else
+    call s:Room()
     botright copen 8
-    nnoremap <silent><buffer> q :cclose<CR>
+    call s:Expand()
+    nnoremap <silent><buffer> q :call <SID>Dismiss()<CR>
+    nnoremap <silent><buffer> <CR> :call <SID>Result(line('.'))<CR>
     if len(hits) > 300 | echo 'Primeros 300 resultados. Afina la búsqueda.' | endif
   endif
+endfunction
+function! s:Result(n) abort
+  call s:Dismiss()
+  call s:Editor()
+  execute 'cc ' . a:n
 endfunction
 function! s:Save() abort
   let paths = []
@@ -214,33 +400,37 @@ endfunction
 command! Recordar call <SID>Save()
 command! Reabrir call <SID>Restore()
 function! s:Help() abort
+  call s:Room()
   botright new
-  setlocal buftype=nofile bufhidden=wipe noswapfile nonumber nobuflisted
+  let b:mini_help = 1
+  setlocal buftype=nofile bufhidden=wipe noswapfile nonumber nobuflisted wrap linebreak
   call setline(1, [
-    \ ' miniVim  0.2    |    q para volver',
+    \ ' miniVim  0.3    |    q para volver',
+    \ ' Espacio m rotar    Espacio 1/2/3 fijar    Espacio a auto    :Modo consultar',
     \ ' i escribir    Esc modo normal     :w guardar     :qa salir',
     \ ' F2 árbol      Intro abrir         % crear     d carpeta     R renombrar',
     \ ' F3 archivo    F8 buscar texto     Intro ir al resultado     q cerrar lista',
     \ ' F4 terminal   F4 ocultar/mostrar  Ctrl-W w cambiar panel     exit terminar',
     \ ' F12 o Espacio c    Codex    F12 ocultar y volver    /quit salir',
     \ ' F5 Tig        u preparar/retirar  C commit    q volver       h ayuda de Tig',
-    \ ' F6 columnas   F7 filas            Ctrl-W w cambiar panel    :q cerrar panel',
+    \ ' F6 y F7 columnas/filas o pestaña en compacto    Ctrl-W w cambiar panel',
     \ ' Espacio t pestaña nueva    gt siguiente    gT anterior    :tabedit archivo',
     \ ' Espacio s guardar    Espacio p archivo    Espacio f buscar    Espacio g Git',
     \ ' :Recordar guarda la lista de archivos     :Reabrir recupera en pestañas',
     \ ' :ls ver archivos    :b N ir al número N    :bn siguiente    :bp anterior'])
   setlocal nomodifiable
-  nnoremap <buffer> q :close<CR>
-  nnoremap <buffer> <F9> :close<CR>
-  resize 12
+  nnoremap <buffer> q :call <SID>Dismiss()<CR>
+  nnoremap <buffer> <F9> :call <SID>Dismiss()<CR>
+  resize 13
+  call s:Expand()
 endfunction
 nnoremap <silent> <F2> :call <SID>Tree()<CR>
 nnoremap <silent> <F3> :call <SID>Search(1)<CR>
-nnoremap <silent> <F4> :call <SID>Terminal()<CR>
-tnoremap <silent> <F4> <C-W>:call <SID>Terminal()<CR>
+nnoremap <silent> <F4> :call <SID>Panel('shell')<CR>
+tnoremap <silent> <F4> <C-W>:call <SID>Panel('shell')<CR>
 nnoremap <silent> <F5> :call <SID>Git()<CR>
-nnoremap <silent> <F6> :call <SID>Editor()<Bar>vsplit<CR>
-nnoremap <silent> <F7> :call <SID>Editor()<Bar>split<CR>
+nnoremap <silent> <F6> :call <SID>Split(1)<CR>
+nnoremap <silent> <F7> :call <SID>Split(0)<CR>
 nnoremap <silent> <F8> :call <SID>Search(0)<CR>
 nnoremap <silent> <F9> :call <SID>Help()<CR>
 for s:n in range(2,9)

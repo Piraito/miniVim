@@ -1,4 +1,6 @@
 """Prueba en un pseudoterminal con un HOME y un repositorio efímeros."""
+import fcntl
+import struct
 import json
 import os
 from pathlib import Path
@@ -26,10 +28,10 @@ def send(keys, delay=0.11):
             break
 
 
-def check(expr, expected):
+def check(expr, expected, terminal=False):
     result = home / 'result'
     result.unlink(missing_ok=True)
-    send(":call writefile([json_encode(" + expr + ")], $HOME.'/result')\r")
+    send(("\x17" if terminal else "") + ":call writefile([json_encode(" + expr + ")], $HOME.'/result')\r")
     for _ in range(50):
         if result.exists() and result.stat().st_size:
             break
@@ -37,7 +39,7 @@ def check(expr, expected):
     assert result.exists(), (expr, bytes(trace[-600:]))
     actual = json.loads(result.read_text())
     assert actual == expected, (expr, actual, expected, bytes(trace[-600:]))
-    print('OK', expr, flush=True)
+    print('OK', expr, actual, flush=True)
 
 
 with tempfile.TemporaryDirectory() as tmp:
@@ -58,8 +60,6 @@ with tempfile.TemporaryDirectory() as tmp:
     cols = int(os.getenv('MINIVIM_TEST_COLS', '112'))
     pid, fd = pty.fork()
     if pid == 0:
-        import fcntl
-        import struct
         fcntl.ioctl(0, termios.TIOCSWINSZ, struct.pack('HHHH', 34, cols, 0, 0))
         os.execv(str(exe), [str(exe), str(project)])
     try:
@@ -139,9 +139,117 @@ with tempfile.TemporaryDirectory() as tmp:
         assert b'voz prueba.py' in trace[-3500:], bytes(trace[-600:])
         send('q', 0.35)
         check('&buftype', '')
+        # Cambiar el tamaño real del pseudoterminal envía SIGWINCH a Vim.
+        def resize(cols, rows):
+            fcntl.ioctl(fd, termios.TIOCSWINSZ, struct.pack('HHHH', rows, cols, 0, 0))
+            send('', 0.3)
+
+        def layout(name, windows, terminal=False):
+            check("[split(execute('Modo'))[0], winnr('$')]", [name, windows], terminal)
+
+        send(':edit guía.md\r')
+        send('GoBORRADOR\x1b', 0.2)
+        resize(79, 32)
+        layout('auto/compacto', 1)
+        send(F[2])
+        check("[&ft, winnr('$')]", ['netrw', 1])
+        send(F[2])
+        check("[getline('$'), &modified]", ['BORRADOR', 1])
+        send(F[9])
+        check("[getline(1) =~ 'miniVim', winnr('$')]", [1, 1])
+        send('q')
+        send(F[8]+b'hola\r', 0.3)
+        check("[&ft, winnr('$')]", ['qf', 1])
+        send('q')
+        check("[getline('$'), &modified]", ['BORRADOR', 1])
+        send(F[6])
+        check("winnr('$')", 1)
+        send(':tabclose\r')
+        resize(80, 20)
+        layout('auto/intermedio', 1)
+        send(F[6])
+        send(F[7])
+        layout('auto/intermedio', 2)
+        send(F[2])
+        layout('auto/intermedio', 2)
+        send(F[2])
+        send(' m')
+        layout('compacto', 1)
+        resize(152, 40)
+        layout('compacto', 1)
+        send(' m')
+        layout('intermedio', 1)
+        send(' m')
+        layout('completo', 2)
+        send(' m')
+        layout('auto/completo', 2)
+        send(' 1')
+        layout('compacto', 1)
+        send(' 2')
+        layout('intermedio', 1)
+        send(' 3')
+        layout('completo', 2)
+        send(' a')
+        resize(110, 29)
+        layout('auto/intermedio', 2)
+        resize(110, 30)
+        layout('auto/completo', 2)
+        send(':Modo intermedio\r')
+        resize(120, 18)
+        layout('intermedio', 2)
+        send(' a')
+        layout('auto/compacto', 1)
+        send(F[4], 0.3)
+        send("var=rotacion\r")
+        layout('auto/compacto', 1, True)
+        resize(96, 25)
+        layout('auto/intermedio', 2, True)
+        resize(145, 38)
+        layout('auto/completo', 3, True)
+        send(F[12], 0.3)
+        send('primero\r')
+        layout('auto/completo', 4, True)
+        resize(60, 16)
+        layout('auto/compacto', 1, True)
+        send(F[4], 0.25)
+        send('echo "$var" > intercambio.txt\r')
+        assert (project/'intercambio.txt').read_text() == 'rotacion\n'
+        send(F[12], 0.25)
+        send('segundo\r')
+        send(F[12])
+        check("[getline('$'), &modified, len(term_list())]", ['BORRADOR', 1, 2])
+        send(F[4], 0.3)
+        send('echo "$var" > rotacion.txt\r', 0.2)
+        assert (project/'rotacion.txt').read_text() == 'rotacion\n'
+        send('exit\r', 0.35)
+        check("[getline('$'), &modified, len(term_list())]", ['BORRADOR', 1, 1])
+        send(' c', 0.3)
+        send('tercero\r')
+        send('/quit\r', 0.35)
+        check("[getline('$'), &modified, len(term_list())]", ['BORRADOR', 1, 0])
+        last = (home/'input.log').read_text().splitlines()[-3:]
+        assert len({line.split()[0] for line in last}) == 1, last
+        assert [line.split()[1] for line in last] == ['primero', 'segundo', 'tercero']
+        assert (project / 'guía.md').read_text() == 'hola\n'
+        send(':write\r')
+        send(F[2])
+        send('/voz\r\r', 0.3)
+        check("[expand('%:t'), winnr('$')]", ['voz prueba.py', 1])
+        send(F[8]+b'hola\r', 0.3)
+        send('\r')
+        check("[&buftype, winnr('$')]", ['', 1])
+        resize(122, 34)
+        layout('auto/completo', 2)
         send(':qa\r', 0.4)
-        assert os.waitpid(pid, os.WNOHANG) == (pid,0)
-        pid = None
+        # El pseudoterminal puede llegar a EOF antes de que waitpid vea la salida.
+        for _ in range(100):
+            child, status = os.waitpid(pid, os.WNOHANG)
+            if child:
+                pid = None
+                assert status == 0, (status, bytes(trace[-600:]))
+                break
+            time.sleep(0.02)
+        assert pid is None, bytes(trace[-600:])
     finally:
         if pid:
             try:

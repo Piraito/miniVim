@@ -15,10 +15,21 @@ if [[ ${1:-} == --actualizar ]]; then
     [mini.vim]=0c2527f2aca6b9cb0c7d821c0b1d7eedc3a57c5a
     [README.md]=4d37b4547c5faf5e6370e8e020eb67d496e2c9a5
   )
+  declare -A v02=(
+    [minivim]=5d361ff96cc5134b24c19c8397c98f2e975184c3
+    [mini.vim]=214d2bcb2103c9a953197e439c49aac4b521d1e9
+    [README.md]=183485ab59c34ad8bab693b68f02cff58f38cc31
+  )
+  known_copy() {
+    local file=$1 target=$2 hash
+    [[ -f "$target" && ! -L "$target" ]] || return 1
+    cmp -s -- "$file" "$target" && return 0
+    hash=$(git hash-object --no-filters "$target") || return 1
+    [[ "$hash" == "${original[$file]}" || "$hash" == "${v02[$file]}" ]]
+  }
   for file in minivim mini.vim README.md; do
     target="$dest/$file"
-    if [[ -L "$target" || ! -f "$target" ]] ||
-       { ! cmp -s -- "$file" "$target" && [[ "$(git hash-object --no-filters "$target")" != "${original[$file]}" ]]; }; then
+    if ! known_copy "$file" "$target"; then
       echo "Se conserva la instalación. Archivo modificado o desconocido: $target" >&2
       exit 1
     fi
