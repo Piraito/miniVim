@@ -12,7 +12,7 @@ import signal
 
 BASE = Path(__file__).resolve().parents[1]
 F = {2:b'\x1bOQ', 3:b'\x1bOR', 4:b'\x1bOS', 5:b'\x1b[15~', 6:b'\x1b[17~',
-     7:b'\x1b[18~', 8:b'\x1b[19~', 9:b'\x1b[20~'}
+     7:b'\x1b[18~', 8:b'\x1b[19~', 9:b'\x1b[20~', 12:b'\x1b[24~'}
 
 
 def send(keys, delay=0.11):
@@ -55,11 +55,12 @@ with tempfile.TemporaryDirectory() as tmp:
     subprocess.run(['bash', str(BASE/'instalar.sh')], check=True)
     exe = home / '.local/bin/minivim'
     trace = bytearray()
+    cols = int(os.getenv('MINIVIM_TEST_COLS', '112'))
     pid, fd = pty.fork()
     if pid == 0:
         import fcntl
         import struct
-        fcntl.ioctl(0, termios.TIOCSWINSZ, struct.pack('HHHH', 34, 112, 0, 0))
+        fcntl.ioctl(0, termios.TIOCSWINSZ, struct.pack('HHHH', 34, cols, 0, 0))
         os.execv(str(exe), [str(exe), str(project)])
     try:
         send('', 0.8)
@@ -95,6 +96,39 @@ with tempfile.TemporaryDirectory() as tmp:
         send("var=ok\r")
         send(F[4])
         check('&buftype', '')
+        # Se prueba el panel sin conectar a un servicio ni usar credenciales.
+        send(":let g:origpath = $PATH | let $PATH = $HOME\r")
+        send(F[12])
+        check("len(term_list())", 1)
+        fake = home / 'codex'
+        fake.write_text(
+            '#!/bin/sh\n'
+            'echo "$$ $PWD" >> "$HOME/start.log"\n'
+            'while read -r line; do\n'
+            '  [ "$line" = /quit ] && exit 0\n'
+            '  echo "$$ $line" >> "$HOME/input.log"\n'
+            'done\n')
+        fake.chmod(0o700)
+        send(":let $PATH = $HOME . ':' . g:origpath\r")
+        send(F[12], 0.3)
+        send('uno\r')
+        send(F[12])
+        check("[&buftype, len(term_list())]", ['', 2])
+        send(' c', 0.3)
+        send('dos\r')
+        send(b'\x17w')
+        check("len(filter(getwininfo(), 'getbufvar(v:val.bufnr, \"mini_codex\", 0)'))", 1)
+        check("filter(getwininfo(), 'getbufvar(v:val.bufnr, \"mini_codex\", 0)')[0].width == &columns", int(cols < 120))
+        send(F[12])
+        check("len(term_list())", 2)
+        send(':Codex\r', 0.25)
+        send('/quit\r', 0.3)
+        check("len(term_list())", 1)
+        starts = (home / 'start.log').read_text().splitlines()
+        assert len(starts) == 1 and starts[0].split(' ', 1)[1] == str(project), starts
+        job = starts[0].split()[0]
+        assert (home/'input.log').read_text().splitlines() == [job+' uno',job+' dos']
+        print('OK · Codex conserva el proceso y la raíz del proyecto')
         send(F[4], 0.3)
         send('echo "$var" > terminal.txt\r', 0.3)
         assert (project/'terminal.txt').read_text() == 'ok\n', bytes(trace[-500:])

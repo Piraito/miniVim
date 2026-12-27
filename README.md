@@ -1,4 +1,4 @@
-# miniVim · 0.1.0
+# miniVim · 0.2.0
 
 Un entorno de edición para terminal pensado para los Dell con Ubuntu de 4 y 8 GB. Reúne el árbol de archivos de Vim, búsquedas con ripgrep, Git con Tig y una terminal que se puede ocultar sin cerrar el proceso. Funciona con teclado y ratón.
 
@@ -41,6 +41,16 @@ minivim README.md mini.vim
 
 En PaisajeSonoro, abre la carpeta del proyecto y activa su entorno con `source .venv/bin/activate` dentro de F4 si ya existe. También puedes activarlo antes de lanzar el editor. Los proyectos nunca activan scripts de Python de forma automática. Ocultar la terminal mantiene el proceso mientras miniVim siga abierto. Termina las tareas y escribe `exit` antes de cerrar el editor.
 
+## Panel opcional de Codex CLI
+
+Desde un proyecto de confianza pulsa **F12**, o bien **Espacio** y después **c** en modo normal. También puedes ejecutar `:Codex`. El panel se abre a la derecha a partir de 120 columnas y abajo en terminales más estrechas.
+
+- F12 oculta y recupera el mismo proceso durante la sesión de miniVim. El trabajo sigue en marcha al ocultar el panel. Para terminar Codex usa `/quit` en la interfaz de la CLI.
+- Usa Ctrl+W y después w para cambiar el foco sin cerrar el panel. F4 conserva su propio shell. Lo que exportes en F4 no cambia el entorno del proceso de Codex.
+- Guarda los archivos que quieras que lea Codex. El panel ejecuta `codex` en la raíz del proyecto y respeta los permisos y la configuración de la CLI. No envía automáticamente tu selección ni el contenido sin guardar. Al ocultarlo se comprueban los cambios en disco. Puedes usar `:checktime` en cualquier momento y F5 para revisar el diff.
+- Si el binario no está en PATH el resto de miniVim sigue funcionando. La [guía de Codex CLI](https://developers.openai.com/codex/cli/) explica la instalación. Antes de abrir el editor comprueba `codex --version` e inicia sesión con `codex login`. Si el Dell no tiene navegador, puedes probar `codex login --device-auth` y completar el acceso desde otro dispositivo.
+- Si la CLI se cierra al arrancar, ejecuta `codex` en F4 para leer el diagnóstico. Comprueba en cada Dell el funcionamiento del binario para su CPU y sistema operativo.
+
 ## Teclado
 
 Pulsa `i` para escribir y `Esc` para volver al modo normal. Los comandos que empiezan por dos puntos se confirman con Intro. Para los atajos con Espacio, pulsa la barra y suéltala antes de la letra.
@@ -53,6 +63,7 @@ Pulsa `i` para escribir y `Esc` para volver al modo normal. Los comandos que emp
 | F5 o Espacio g | Abrir Tig en la vista de estado del repositorio. |
 | F6 / F7 | Dividir en columnas / filas. Abre luego otro archivo en el panel activo. |
 | F8 o Espacio f | Buscar texto literal en el proyecto sin distinguir mayúsculas. |
+| F12 o Espacio c | Mostrar u ocultar Codex CLI. |
 | F9 o Espacio h | Mostrar la ayuda rápida. Pulsa q para cerrarla. |
 | Ctrl+W y luego w | Pasar al panel siguiente, también desde la consola. |
 | Espacio t | Crear pestaña. Usa gt y gT para avanzar y retroceder. |
@@ -82,10 +93,10 @@ if [ "$(readlink "$bin")" = "$dest/minivim" ]; then
 fi
 ```
 
-Para actualizar la copia instalada, retírala con el bloque anterior, actualiza el clon con `git pull --ff-only` y repite `bash instalar.sh`.
+Para actualizar desde 0.1.0, cierra miniVim y ejecuta `git pull --ff-only` y `bash instalar.sh --actualizar` en el clon. El instalador comprueba que la copia instalada se conserva intacta antes de reemplazarla.
 
 ## Pruebas
 
-Ejecuta `python3 tests/smoke.py` desde el clon con Python 3.8 o posterior. Solo usa la biblioteca estándar. Crea un HOME temporal, instala el programa allí y emula una terminal con un repositorio de prueba. Verifica el árbol, las búsquedas, la edición, las divisiones, la ayuda, la lista de archivos, la persistencia del shell y la apertura y salida de Tig. No crea commits ni necesita red.
+Ejecuta `python3 tests/smoke.py` desde el clon con Python 3.8 o posterior. Solo usa la biblioteca estándar. Crea un HOME temporal, instala el programa allí y emula una terminal con un repositorio de prueba. Verifica el árbol, las búsquedas, la edición, las divisiones, la ayuda, la lista de archivos, la persistencia del shell y la apertura y salida de Tig. Una CLI simulada verifica que Codex conserva el proceso y se inicia en el directorio correcto. Para probar el panel lateral usa `MINIVIM_TEST_COLS=150 python3 tests/smoke.py`. No crea commits ni necesita red.
 
 Probado en Linux con Vim 8.2.2434 y 9.1.1230, Tig 2.5.8 y ripgrep 15.2.0. Queda por comprobar el rendimiento en los dos Dell. El HP de 32 bits queda para una fase posterior.

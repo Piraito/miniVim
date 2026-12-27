@@ -1,4 +1,4 @@
-" miniVim 0.1.0 · Vim 8.2+ para terminal
+" miniVim 0.2.0 · Vim 8.2+ para terminal
 set nocompatible
 scriptencoding utf-8
 let &runtimepath = escape($VIMRUNTIME, ', ')
@@ -53,14 +53,14 @@ function! MiniBar() abort
     let b = tabpagebuflist(t)[tabpagewinnr(t)-1]
     let name = fnamemodify(bufname(b), ':t')
     if getbufvar(b, '&buftype') ==# 'terminal'
-      let name = 'Terminal'
+      let name = getbufvar(b, 'mini_codex', 0) ? 'Codex' : 'Terminal'
     elseif empty(name)
       let name = 'Nuevo'
     endif
     let bar .= (t == tabpagenr() ? '%#TabLineSel#' : '%#TabLine#') . '%' . t . 'T '
           \ . substitute(strcharpart(name, 0, 23), '%', '%%', 'g') . (getbufvar(b, '&modified') ? ' + ' : ' ') . '%T'
   endfor
-  return bar . '%#TabLineFill#%=' . (&columns >= 75 ? ' F2 Árbol  F3 Abrir  F4 Terminal  F5 Git  ' : '') . 'F9 Ayuda '
+  return bar . '%#TabLineFill#%=' . (&columns >= 75 ? ' F2 Árbol  F3 Abrir  F4 Terminal  F5 Git  ' : '') . 'F9 Ayuda  F12 Codex '
 endfunction
 set tabline=%!MiniBar()
 function! s:Tree() abort
@@ -111,6 +111,50 @@ function! s:Terminal() abort
     if s:term <= 0 | echoerr 'No se pudo abrir la terminal' | endif
   endif
 endfunction
+" Una sesión de Codex por instancia, separada del shell de F4.
+let s:codex = -1
+function! s:Codex() abort
+  let win = s:codex > 0 ? bufwinid(s:codex) : -1
+  if win > 0
+    if winnr('$') == 1 | leftabove new | endif
+    if win_id2win(win) | call win_execute(win, 'hide') | endif
+    let prev = get(t:, 'codex_prev', 0)
+    if win_id2win(prev) | call win_gotoid(prev) | endif
+    checktime
+    return
+  endif
+  let running = s:codex > 0 && bufexists(s:codex) && term_getstatus(s:codex) =~# 'running'
+  if !running && !executable('codex')
+    echohl WarningMsg
+    echo 'Falta Codex CLI en PATH. Consulta el README de miniVim.'
+    echohl None
+    return
+  endif
+  let t:codex_prev = win_getid()
+  let side = &columns >= 120
+  let placement = side ? 'botright vertical ' : 'botright '
+  execute placement . (running ? 'sbuffer ' . s:codex : 'new')
+  if side
+    execute 'vertical resize ' . min([82, &columns * 42 / 100])
+  else
+    execute 'resize ' . max([8, &lines / 2])
+  endif
+  if !running
+    let s:codex = term_start(['codex'], {'curwin':1, 'cwd':s:root, 'term_finish':'close'})
+    if s:codex <= 0
+      close
+      echoerr 'No se pudo iniciar Codex CLI'
+      return
+    endif
+    let b:mini_codex = 1
+  endif
+  let &l:statusline = ' Codex  |  F12 ocultar  |  /quit salir'
+endfunction
+command! Codex call <SID>Codex()
+nnoremap <silent> <F12> :Codex<CR>
+inoremap <silent> <F12> <Esc>:Codex<CR>
+tnoremap <silent> <F12> <C-W>:Codex<CR>
+nnoremap <silent> <Space>c :Codex<CR>
 function! s:Git() abort
   call system('git -C ' . shellescape(s:root) . ' rev-parse --show-toplevel 2>/dev/null')
   if v:shell_error | echo 'Esta carpeta no pertenece a un repositorio Git' | return | endif
@@ -173,11 +217,12 @@ function! s:Help() abort
   botright new
   setlocal buftype=nofile bufhidden=wipe noswapfile nonumber nobuflisted
   call setline(1, [
-    \ ' miniVim  0.1    |    q para volver',
+    \ ' miniVim  0.2    |    q para volver',
     \ ' i escribir    Esc modo normal     :w guardar     :qa salir',
     \ ' F2 árbol      Intro abrir         % crear     d carpeta     R renombrar',
     \ ' F3 archivo    F8 buscar texto     Intro ir al resultado     q cerrar lista',
     \ ' F4 terminal   F4 ocultar/mostrar  Ctrl-W w cambiar panel     exit terminar',
+    \ ' F12 o Espacio c    Codex    F12 ocultar y volver    /quit salir',
     \ ' F5 Tig        u preparar/retirar  C commit    q volver       h ayuda de Tig',
     \ ' F6 columnas   F7 filas            Ctrl-W w cambiar panel    :q cerrar panel',
     \ ' Espacio t pestaña nueva    gt siguiente    gT anterior    :tabedit archivo',
@@ -187,7 +232,7 @@ function! s:Help() abort
   setlocal nomodifiable
   nnoremap <buffer> q :close<CR>
   nnoremap <buffer> <F9> :close<CR>
-  resize 11
+  resize 12
 endfunction
 nnoremap <silent> <F2> :call <SID>Tree()<CR>
 nnoremap <silent> <F3> :call <SID>Search(1)<CR>

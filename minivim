@@ -16,7 +16,12 @@ if ! vim -Nu NONE -i NONE -n -es -c 'if v:version < 802 || !has("terminal") || !
 fi
 if [[ ${1:-} == --check ]]; then
   for cmd in vim git tig rg; do "$cmd" --version | sed -n 1p; done
-  echo 'miniVim 0.1.0 · Dependencias disponibles'
+  if command -v codex >/dev/null; then
+    echo "Codex CLI (opcional): $(command -v codex)"
+  else
+    echo 'Codex CLI (opcional): no encontrado en PATH'
+  fi
+  echo 'miniVim 0.2.0 · Dependencias disponibles'
   exit 0
 fi
 if [[ $# -eq 1 && -d $1 ]]; then
