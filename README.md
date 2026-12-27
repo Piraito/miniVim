@@ -1,130 +1,169 @@
-# miniVim · 0.3.0
+# miniVim
 
-Un entorno de edición para terminal pensado para los Dell con Ubuntu de 4 y 8 GB. Reúne el árbol de archivos de Vim, búsquedas con ripgrep, Git con Tig y una terminal que se puede ocultar sin cerrar el proceso. Funciona con teclado y ratón.
+**Un entorno de programación para la terminal basado en Vim.** Abre un proyecto, busca archivos con ripgrep, revisa cambios de Git con Tig y ejecuta comandos sin salir del editor. La distribución se adapta al espacio disponible, desde una sesión SSH en el móvil hasta una terminal de escritorio.
 
-## Primer arranque
+miniVim usa los componentes incluidos con Vim y mantiene su configuración separada de tu `~/.vimrc`. Puedes probarlo directamente desde el repositorio. El panel de Codex CLI es opcional.
 
-Requiere Bash, Vim 8.2 o posterior con terminal y netrw, Git, Tig y ripgrep. Usa una terminal UTF-8. En Ubuntu puedes instalar las dependencias con APT.
+## Inicio rápido
+
+Necesitas Linux, Bash, una terminal UTF-8, Vim 8.2 o posterior con soporte de terminal y netrw, Git, Tig y ripgrep. En Debian o Ubuntu puedes instalar las dependencias con APT.
 
 ```bash
 sudo apt update
 sudo apt install vim git tig ripgrep
-git clone git@github.com:Piraito/miniVim.git
+```
+
+Clona el repositorio, comprueba las dependencias y abre el proyecto.
+
+```bash
+git clone https://github.com/Piraito/miniVim.git
 cd miniVim
 bash minivim --check
 bash minivim .
 ```
 
-El ejemplo presupone acceso por SSH a este repositorio privado. Si usas HTTPS, clona desde `https://github.com/Piraito/miniVim.git` con las credenciales de GitHub que tengas configuradas.
+### Primera sesión
 
-Prueba primero en el propio repositorio. Pulsa **F3**, escribe `README` y confirma con Intro. Pulsa **F6** y busca `mini.vim` con **F3** para comparar ambos archivos. Abre la consola con **F4**, ejecuta `git status` y sal del shell con `exit`. Pulsa **F5** y después `q` para volver desde Tig. Pulsa `Esc`, escribe `:qa` y pulsa Intro para cerrar Vim. Vim avisa si hay cambios sin guardar.
+1. Pulsa **F3**, escribe `README.md` y confirma con Intro para abrir este archivo.
+2. Pulsa **F6** y busca `mini.vim` con **F3**. En modo compacto se abrirá en otra pestaña. En una terminal más amplia podrás ver ambos archivos en paralelo.
+3. Abre la consola con **F4** y ejecuta `git status`. Vuelve a pulsar **F4** para ocultarla y recuperarla. Escribe `exit` para terminar el proceso.
+4. Abre **F5** para explorar los cambios con Tig. Pulsa `q` para volver.
+5. Pulsa **F9** para consultar los atajos. Para salir del editor, pulsa `Esc`, escribe `:qa` y confirma con Intro. Vim te avisará si quedan cambios sin guardar.
 
-## Instalación opcional para el usuario
+## Instalación por usuario
+
+Si prefieres tener el comando disponible desde cualquier proyecto, ejecuta el instalador desde el clon con tu usuario habitual, sin `sudo`.
 
 ```bash
 bash instalar.sh
 ~/.local/bin/minivim .
 ```
 
-El instalador copia el programa en `~/.local/share/minivim` y crea el enlace `~/.local/bin/minivim`. Se detiene si existe cualquiera de esos destinos. No lo ejecutes con sudo. Si `~/.local/bin` ya está en PATH, usa `minivim .` desde el proyecto que quieras abrir. Para usarlo durante la sesión actual puedes ejecutar `export PATH="$HOME/.local/bin:$PATH"`.
+El instalador copia miniVim, el README y la licencia en `~/.local/share/minivim` y crea el enlace `~/.local/bin/minivim`. Se detiene si alguno de los dos destinos ya existe. Si hace falta, añade el directorio al `PATH` de la sesión actual.
 
-Puedes omitir la instalación y usar `bash /ruta/al/clon/minivim .`. Así, tras un `git pull --ff-only`, la siguiente ejecución usa el código actualizado. La copia instalada es independiente del clon.
+```bash
+export PATH="$HOME/.local/bin:$PATH"
+```
 
-### Proyecto y entorno Python
+### Abrir un proyecto
 
-La carpeta que pases a miniVim es la raíz de la terminal y las búsquedas. Si le pasas archivos, abre pestañas y toma como raíz el directorio desde donde lo ejecutas. Ejemplos desde un repositorio local:
+Al pasar una carpeta, miniVim la utiliza como raíz de las búsquedas y directorio inicial de la consola. Al pasar varios archivos, los abre en pestañas y toma como raíz el directorio de trabajo actual.
 
 ```bash
 minivim .
 minivim README.md mini.vim
 ```
 
-En PaisajeSonoro, abre la carpeta del proyecto y activa su entorno con `source .venv/bin/activate` dentro de F4 si ya existe. También puedes activarlo antes de lanzar el editor. Los proyectos nunca activan scripts de Python de forma automática. Ocultar la terminal mantiene el proceso mientras miniVim siga abierto. Termina las tareas y escribe `exit` antes de cerrar el editor.
+Si tu proyecto de Python ya tiene un entorno virtual, puedes activarlo desde **F4** con `source .venv/bin/activate`. Al ocultar la consola se mantiene la sesión. Si quieres que los demás procesos hereden ese entorno, actívalo antes de iniciar miniVim.
 
 ## Modos de visualización
 
-miniVim arranca en **automático** y responde al cambio de tamaño de la terminal. Cuenta columnas y filas de texto. Al girar el móvil o cambiar el tamaño de letra, la terminal debe comunicar las nuevas dimensiones a Vim. Con SSH y tmux importan las dimensiones que recibe la sesión remota.
+miniVim arranca en modo automático. La barra superior indica el modo activo y el comando `:Modo` muestra las dimensiones que recibe Vim en columnas y filas.
 
 | Modo | Selección automática | Distribución |
 | --- | --- | --- |
-| Compacto | Menos de 80 columnas o menos de 20 filas | Un panel ocupa toda la pantalla. F2, F4 y F12 alternan entre el editor y la herramienta. F6 y F7 duplican la vista en otra pestaña. |
-| Intermedio | Al menos 80 × 20, sin llegar a completo | Un editor y un segundo panel a petición. F6 y F7 permiten dos editores. Si ya hay dos, cambian el foco. El árbol, la ayuda, la lista de resultados, la consola o Codex pueden ocupar el segundo panel. |
-| Completo | Al menos 110 columnas y 30 filas | Árbol al entrar en el modo, varios editores y paneles de terminal y Codex simultáneos. |
+| Compacto | Menos de 80 columnas o menos de 20 filas | Un panel a pantalla completa. F6 y F7 abren otra pestaña. |
+| Intermedio | Desde 80 × 20, sin alcanzar 110 × 30 | Dos editores o un editor y una herramienta. Con dos editores abiertos, F6 y F7 cambian el foco. |
+| Completo | Al menos 110 columnas y 30 filas | Árbol lateral, varios editores y paneles independientes para la consola y Codex. |
 
-### Elegir el modo
+En modo normal, pulsa y suelta la barra espaciadora antes de la segunda tecla.
 
-En modo normal pulsa Espacio, suéltalo y pulsa la segunda tecla. Con **Espacio m** recorres automático, compacto, intermedio y completo. Con **Espacio a** vuelves directamente a automático.
-
-| Atajo | Comando | Resultado |
+| Atajo | Comando | Acción |
 | --- | --- | --- |
-| Espacio 1 | `:Modo compacto` | Fija un panel. |
-| Espacio 2 | `:Modo intermedio` | Fija hasta dos paneles. |
-| Espacio 3 | `:Modo completo` | Permite varias divisiones. |
-| Espacio a | `:Modo auto` | Vuelve a calcular el modo según las dimensiones actuales. |
+| Espacio m | | Recorrer los modos. |
+| Espacio 1 | `:Modo compacto` | Fijar un panel. |
+| Espacio 2 | `:Modo intermedio` | Usar hasta dos paneles. |
+| Espacio 3 | `:Modo completo` | Permitir varias divisiones. |
+| Espacio a | `:Modo auto` | Volver a la detección automática. |
 
-La barra superior indica el modo. El prefijo `auto/` señala la detección automática. En pantallas muy estrechas se abrevia, por ejemplo, `A/C` para automático compacto. Para ver el nombre completo y las dimensiones, escribe `:Modo` y pulsa Intro. Una selección manual afecta a toda la sesión y se mantiene hasta que elijas otro modo o cierres miniVim. Cada pestaña se adapta al volver a ella.
+Una selección manual se mantiene durante la sesión, aunque cambie el tamaño de la terminal. En automático, al reducir el espacio, miniVim conserva el panel activo y oculta las vistas sobrantes. Los archivos con cambios siguen en memoria. Usa `:ls` y `:b N` para recuperar un archivo. Al ampliar la terminal puedes volver a dividir el editor. La distribución anterior no se reconstruye exactamente.
 
-Al reducir la pantalla se prioriza el panel activo. Las vistas sobrantes se ocultan y los archivos con cambios siguen en memoria. Usa `:ls` y `:b N` para recuperar un archivo. F4 y F12 recuperan sus procesos mientras sigan activos. Al ampliar se vuelve a disponer de espacio para dividir, sin reconstruir exactamente todas las divisiones anteriores. Los límites de paneles se aplican a los atajos de miniVim. Los comandos nativos de Vim siguen disponibles.
+En una sesión SSH o tmux, miniVim utiliza el tamaño que recibe la terminal remota. Por ejemplo, con 120 × 18 se activa el modo compacto por la altura. Para comparar dos archivos, pulsa **Espacio 2**, **F6** y **F3**. Vuelve al modo automático con **Espacio a**.
 
-Para el móvil en horizontal con teclado, prueba primero `:Modo`. Con 120 × 18 se elige compacto por la altura. Para comparar dos archivos, pulsa **Espacio 2**, **F6** y **F3**. Vuelve a automático con **Espacio a**.
+## Atajos
 
-## Panel opcional de Codex CLI
-
-Desde un proyecto de confianza pulsa **F12**, o bien **Espacio** y después **c** en modo normal. También puedes ejecutar `:Codex`. En compacto ocupa la pantalla. En intermedio se abre a la derecha desde 100 columnas y en completo desde 120. Por debajo de esos umbrales aparece abajo.
-
-- F12 oculta y recupera el mismo proceso durante la sesión de miniVim. El trabajo sigue en marcha al ocultar el panel. Para terminar Codex usa `/quit` en la interfaz de la CLI.
-- Usa Ctrl+W y después w para cambiar el foco sin cerrar el panel. F4 conserva su propio shell. Lo que exportes en F4 no cambia el entorno del proceso de Codex.
-- Guarda los archivos que quieras que lea Codex. El panel ejecuta `codex` en la raíz del proyecto y respeta los permisos y la configuración de la CLI. No envía automáticamente tu selección ni el contenido sin guardar. Al ocultarlo se comprueban los cambios en disco. Puedes usar `:checktime` en cualquier momento y F5 para revisar el diff.
-- Si el binario no está en PATH el resto de miniVim sigue funcionando. La [guía de Codex CLI](https://developers.openai.com/codex/cli/) explica la instalación. Antes de abrir el editor comprueba `codex --version` e inicia sesión con `codex login`. Si el Dell no tiene navegador, puedes probar `codex login --device-auth` y completar el acceso desde otro dispositivo.
-- Si la CLI se cierra al arrancar, ejecuta `codex` en F4 para leer el diagnóstico. Comprueba en cada Dell el funcionamiento del binario para su CPU y sistema operativo.
-
-## Teclado
-
-Pulsa `i` para escribir y `Esc` para volver al modo normal. Los comandos que empiezan por dos puntos se confirman con Intro. Para los atajos con Espacio, pulsa la barra y suéltala antes de la letra.
+Pulsa `i` para escribir y `Esc` para volver al modo normal. Confirma los comandos de Vim con Intro.
 
 | Tecla | Acción |
 | --- | --- |
-| Espacio m / Espacio a | Recorrer los modos / volver a automático. |
-| F2 o Espacio b | Mostrar u ocultar el árbol. Al iniciar en completo aparece a la izquierda. |
+| F2 o Espacio b | Mostrar u ocultar el árbol de archivos. |
 | F3, Ctrl+P o Espacio p | Buscar parte del nombre o de la ruta. |
 | F4 | Abrir u ocultar la consola del proyecto. |
-| F5 o Espacio g | Abrir Tig en la vista de estado del repositorio. |
-| F6 / F7 | Dividir en columnas / filas o abrir otra pestaña en compacto. |
-| F8 o Espacio f | Buscar texto literal en el proyecto sin distinguir mayúsculas. |
-| F12 o Espacio c | Mostrar u ocultar Codex CLI. |
-| F9 o Espacio h | Mostrar la ayuda rápida. Pulsa q para cerrarla. |
+| F5 o Espacio g | Abrir la vista de estado de Git en Tig. |
+| F6 / F7 | Dividir en columnas o filas. En compacto se abre otra pestaña. |
+| F8 o Espacio f | Buscar texto literal sin distinguir mayúsculas. |
+| F9 o Espacio h | Mostrar la ayuda rápida. Pulsa `q` para cerrarla. |
+| F12 o Espacio c | Abrir u ocultar Codex CLI. |
 | Ctrl+W y luego w | Pasar al panel siguiente, también desde la consola. |
-| Espacio t | Crear pestaña. Usa gt y gT para avanzar y retroceder. |
-| Espacio s o :w | Guardar el archivo actual. Para uno nuevo usa :w nombre.py. |
-| :ls, :bn, :bp | Listar y recorrer los archivos abiertos. |
-| :Recordar / :Reabrir | Guardar la lista de archivos en disco y recuperar esos archivos en pestañas. |
-| :q / :qa | Cerrar el panel actual / salir de todo el editor. |
+| Espacio t | Crear una pestaña. Usa `gt` y `gT` para avanzar y retroceder. |
+| Espacio s o `:w` | Guardar el archivo. Para uno nuevo usa `:w nombre.py`. |
+| `:ls`, `:bn`, `:bp` | Listar y recorrer los archivos abiertos. |
+| `:Recordar` / `:Reabrir` | Guardar la lista de archivos del proyecto o recuperarlos en pestañas. |
+| `:q` / `:qa` | Cerrar el panel actual o salir del editor. |
 
-- En el árbol, Intro abre, `%` crea un archivo, `d` crea una carpeta, `R` renombra y `t` abre en una pestaña. Con el ratón puedes cambiar de panel. Para seleccionar texto con la propia terminal suele servir mantener pulsada Mayús.
-- En la lista de resultados, Intro abre la coincidencia y `q` cierra la lista cuando tiene el foco. Si hay un único resultado, se abre directamente. Las búsquedas respetan las exclusiones habituales de ripgrep, incluyen archivos ocultos y omiten .git, .venv, node_modules y __pycache__. Se muestran hasta 300 resultados.
-- En la vista de estado de Tig, selecciona un archivo, pulsa Intro para ver diferencias, `u` para preparar o retirar cambios, `C` mayúscula para iniciar un commit y `q` para volver. El editor del mensaje depende de tu configuración de Git. Para otras operaciones puedes usar Git en F4.
-- Se conserva la edición modal de Vim. El autocompletado básico de palabras se activa con Ctrl+N o Ctrl+P al escribir. No hay servidor de lenguaje ni indexación permanente.
-- Los atajos de función funcionan en modo normal y de inserción. Dentro del shell usa F4 para volver al editor. Algunos escritorios o emuladores reservan ciertas teclas.
+- **Árbol de archivos.** Intro abre, `%` crea un archivo, `d` crea una carpeta, `R` renombra y `t` abre en una pestaña. Puedes cambiar de panel con el ratón.
+- **Búsqueda.** Intro abre una coincidencia y `q` cierra la lista. Un resultado único se abre directamente. Las búsquedas respetan las exclusiones habituales de ripgrep, incluyen archivos ocultos y omiten `.git`, `.venv`, `node_modules` y `__pycache__`. Se muestran hasta 300 resultados.
+- **Git.** En la vista de estado de Tig, selecciona un archivo y pulsa Intro para ver las diferencias. Usa `u` para preparar o retirar cambios, `C` mayúscula para iniciar un commit y `q` para volver.
+- **Edición.** En modo de inserción, Ctrl+N o Ctrl+P completan palabras. Los atajos con Espacio se usan en modo normal. Algunos emuladores de terminal reservan teclas de función.
 
-## Archivos propios y retirada
+## Codex CLI opcional
 
-Se usa un perfil independiente con el runtime de Vim, sin cargar el vimrc personal, los complementos del usuario ni viminfo. El estado se guarda en `~/.local/state/minivim`. Incluye los archivos de recuperación y, bajo petición, una lista JSON por proyecto con nombres y líneas. No se guarda el contenido sin escribir en disco, el diseño de paneles ni los procesos. Las listas contienen rutas locales.
+Si quieres usar el panel, sigue la [guía de instalación de Codex CLI](https://developers.openai.com/codex/cli/). Comprueba que `codex --version` funciona e inicia sesión con `codex login`. En equipos sin navegador puedes probar `codex login --device-auth`.
 
-Para retirar la instalación, cierra miniVim y comprueba que el enlace apunta a tu copia antes de quitarla. Estos comandos conservan los datos de recuperación.
+Desde un proyecto de confianza pulsa **F12** o ejecuta `:Codex`. El panel ocupa la pantalla en compacto. En intermedio se abre a la derecha a partir de 100 columnas y en completo a partir de 120. Por debajo de esos umbrales aparece abajo.
+
+- **F12** oculta y recupera el mismo proceso. Usa `/quit` dentro de Codex para terminarlo. La consola de **F4** mantiene su propio entorno.
+- Guarda los archivos que quieras que lea Codex. miniVim ejecuta `codex` en la raíz del proyecto con la configuración de la CLI. El panel no envía automáticamente tu selección ni el contenido sin guardar.
+- Al ocultar el panel se comprueban los cambios en disco. También puedes ejecutar `:checktime` y revisar las diferencias con **F5**.
+- Si el panel se cierra al arrancar, ejecuta `codex` en **F4** para leer el diagnóstico.
+
+## Actualización
+
+Desde el clon, cierra miniVim y descarga los cambios.
+
+```bash
+git pull --ff-only
+```
+
+Si ejecutas miniVim directamente desde el clon, la próxima sesión usará la versión actualizada. Si instalaste una copia para tu usuario, actualízala también.
+
+```bash
+bash instalar.sh --actualizar
+```
+
+El instalador comprueba los archivos de la copia instalada antes de reemplazarlos. Si detecta una modificación local, se detiene para que puedas revisarla.
+
+## Datos locales y desinstalación
+
+miniVim usa un perfil independiente del `vimrc`, los complementos y el historial de Vim del usuario. En `~/.local/state/minivim` se guardan archivos de recuperación y, al ejecutar `:Recordar`, una lista JSON por proyecto con rutas y números de línea. La lista no incluye cambios sin guardar, la distribución de los paneles ni los procesos.
+
+Para retirar la instalación por usuario, cierra miniVim y ejecuta el siguiente bloque. Conserva el clon y los datos de recuperación.
 
 ```bash
 dest="$HOME/.local/share/minivim"
 bin="$HOME/.local/bin/minivim"
 if [ "$(readlink "$bin")" = "$dest/minivim" ]; then
     rm -- "$bin" "$dest/minivim" "$dest/mini.vim" "$dest/README.md"
+    if [ -f "$dest/LICENSE" ]; then
+        rm -- "$dest/LICENSE"
+    fi
     rmdir -- "$dest"
 fi
 ```
 
-Para actualizar desde 0.1.0 o 0.2.0, cierra miniVim y ejecuta `git pull --ff-only` y `bash instalar.sh --actualizar` en el clon. El instalador comprueba que la copia instalada se conserva intacta antes de reemplazarla.
-
 ## Pruebas
 
-Ejecuta `python3 tests/smoke.py` desde el clon con Python 3.8 o posterior. Solo usa la biblioteca estándar. Crea un HOME temporal, instala el programa allí y emula una terminal con un repositorio de prueba. Verifica el árbol, las búsquedas, la edición, las divisiones, la ayuda, la lista de archivos, la persistencia del shell y la apertura y salida de Tig. Una CLI simulada verifica que Codex conserva el proceso y se inicia en el directorio correcto. La prueba redimensiona el pseudoterminal, cambia el modo manualmente y comprueba que se mantienen las ediciones pendientes y las sesiones de F4 y F12. Para probar el panel lateral usa `MINIVIM_TEST_COLS=150 python3 tests/smoke.py`. No crea commits ni necesita red.
+Con Python 3.8 o posterior, ejecuta las pruebas desde el clon. Solo requieren la biblioteca estándar de Python y las dependencias de miniVim.
 
-Probado en Linux con Vim 8.2.2434 y 9.1.1230, Tig 2.5.8 y ripgrep 15.2.0. Queda por comprobar el rendimiento en los dos Dell. El HP de 32 bits queda para una fase posterior.
+```bash
+python3 tests/smoke.py
+MINIVIM_TEST_COLS=150 python3 tests/smoke.py
+```
+
+La prueba crea un directorio personal y un repositorio temporales. En un pseudoterminal verifica la edición, el árbol, las búsquedas, Git, las divisiones, los cambios de tamaño y la conservación de los procesos y de las ediciones pendientes. Utiliza una CLI simulada para el panel de Codex. No necesita red ni credenciales.
+
+Probado en Linux con Vim 8.2.2434 y 9.1.1230, Tig 2.5.8 y ripgrep 15.2.0.
+
+## Licencia
+
+[Licencia MIT](LICENSE) · Copyright (c) 2026 Piraito

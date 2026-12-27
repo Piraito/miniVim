@@ -9,7 +9,12 @@ if [[ ${1:-} == --actualizar ]]; then
     echo 'No se reconoce la instalación de miniVim para este usuario.' >&2
     exit 1
   fi
-  # Revisar los tres archivos antes de actualizar la copia instalada.
+  # Las instalaciones anteriores a la publicación no incluyen LICENSE.
+  if [[ -L "$dest/LICENSE" ]] || { [[ -e "$dest/LICENSE" ]] &&
+     { [[ ! -f "$dest/LICENSE" ]] || ! cmp -s -- LICENSE "$dest/LICENSE"; }; }; then
+    echo "Se conserva la instalación. Archivo modificado o desconocido: $dest/LICENSE" >&2
+    exit 1
+  fi
   declare -A original=(
     [minivim]=997d9b3d17bf48cf7dadad452312873496ac3ed9
     [mini.vim]=0c2527f2aca6b9cb0c7d821c0b1d7eedc3a57c5a
@@ -25,7 +30,8 @@ if [[ ${1:-} == --actualizar ]]; then
     [[ -f "$target" && ! -L "$target" ]] || return 1
     cmp -s -- "$file" "$target" && return 0
     hash=$(git hash-object --no-filters "$target") || return 1
-    [[ "$hash" == "${original[$file]}" || "$hash" == "${v02[$file]}" ]]
+    [[ "$hash" == "${original[$file]}" || "$hash" == "${v02[$file]}" ||
+       ( "$file" == README.md && "$hash" == 40cdfa3e1258f4bf7024046bece49fb426aa77aa ) ]]
   }
   for file in minivim mini.vim README.md; do
     target="$dest/$file"
@@ -35,7 +41,7 @@ if [[ ${1:-} == --actualizar ]]; then
     fi
   done
   install -m 755 minivim "$dest/"
-  install -m 644 mini.vim README.md "$dest/"
+  install -m 644 mini.vim README.md LICENSE "$dest/"
   echo 'miniVim actualizado en ~/.local/bin/minivim'
   exit 0
 fi
@@ -46,6 +52,6 @@ fi
 mkdir -p -- "$HOME/.local/bin" "$HOME/.local/share"
 mkdir -- "$dest"
 install -m 755 minivim "$dest/"
-install -m 644 mini.vim README.md "$dest/"
+install -m 644 mini.vim README.md LICENSE "$dest/"
 ln -sT -- "$dest/minivim" "$bin"
 echo 'Instalado en ~/.local/bin/minivim. Abre un proyecto con ~/.local/bin/minivim .'
