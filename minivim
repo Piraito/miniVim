@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+set -euo pipefail
+app=$(dirname -- "$(readlink -f -- "$0")")
+case "${1:-}" in
+  -h|--help) echo 'Uso: minivim [carpeta | archivo ...]  ·  minivim --check'; exit 0 ;;
+esac
+for cmd in vim git tig rg; do
+  command -v "$cmd" >/dev/null || {
+    echo 'Faltan dependencias. Ejecuta sudo apt install vim git tig ripgrep' >&2
+    exit 1
+  }
+done
+if ! vim -Nu NONE -i NONE -n -es -c 'if v:version < 802 || !has("terminal") || !has("syntax") || (!filereadable($VIMRUNTIME."/plugin/netrwPlugin.vim") && !isdirectory($VIMRUNTIME."/pack/dist/opt/netrw")) | cquit | endif' -c qa; then
+  echo 'Se requiere Vim 8.2 o posterior con terminal, sintaxis y netrw. Comprueba la instalación de vim y vim-runtime.' >&2
+  exit 1
+fi
+if [[ ${1:-} == --check ]]; then
+  for cmd in vim git tig rg; do "$cmd" --version | sed -n 1p; done
+  echo 'miniVim 0.1.0 · Dependencias disponibles'
+  exit 0
+fi
+if [[ $# -eq 1 && -d $1 ]]; then
+  cd -- "$1"
+  shift
+fi
+export MINIVIM_ROOT="$PWD"
+exec vim -N -p -u "$app/mini.vim" -i NONE --noplugin -- "$@"
