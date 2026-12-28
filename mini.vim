@@ -1,4 +1,4 @@
-" miniVim 0.3.0 · Vim 8.2+ para terminal
+" miniVim 0.4.0 · Vim 8.2+ para terminal
 set nocompatible
 scriptencoding utf-8
 let &runtimepath = escape($VIMRUNTIME, ', ')
@@ -58,7 +58,8 @@ function! MiniBar() abort
     let b = tabpagebuflist(t)[tabpagewinnr(t)-1]
     let name = fnamemodify(bufname(b), ':t')
     if getbufvar(b, '&buftype') ==# 'terminal'
-      let name = getbufvar(b, 'mini_codex', 0) ? 'Codex' : 'Terminal'
+      let name = getbufvar(b, 'mini_resume', 0) ? 'Codex · Retomar'
+            \ : getbufvar(b, 'mini_codex', 0) ? 'Codex' : 'Terminal'
     elseif empty(name)
       let name = 'Nuevo'
     endif
@@ -273,7 +274,7 @@ augroup miniVim
   autocmd FileType python setlocal expandtab shiftwidth=4 softtabstop=4
   autocmd FileType yaml,json,javascript,typescript,vue setlocal expandtab shiftwidth=2 softtabstop=2
 augroup END
-let s:jobs = {'shell': -1, 'codex': -1}
+let s:jobs = {'shell': -1, 'codex': -1, 'resume': -1}
 function! s:Cleanup(b, timer) abort
   " Evitar que exit o /quit cierre la última ventana de la pestaña.
   for id in win_findbuf(a:b)
@@ -291,6 +292,7 @@ function! s:Exited(kind, job, status) abort
   endif
 endfunction
 function! s:Panel(kind) abort
+  let is_codex = a:kind !=# 'shell'
   let b = s:jobs[a:kind]
   let win = b > 0 ? bufwinid(b) : -1
   if win > 0
@@ -298,21 +300,30 @@ function! s:Panel(kind) abort
     call s:Dismiss()
     let prev = get(t:, 'prev_' . a:kind, 0)
     if prev && win_id2win(prev) | call win_gotoid(prev) | endif
-    if a:kind ==# 'codex' | checktime | endif
+    if is_codex | checktime | endif
     return
   endif
   let running = b > 0 && bufexists(b) && term_getstatus(b) =~# 'running'
-  if a:kind ==# 'codex' && !running && !executable('codex')
+  if is_codex && !running && !executable('codex')
     echohl WarningMsg
     echo 'Falta Codex CLI en PATH. Consulta el README de miniVim.'
     echohl None
     return
   endif
+  " Un solo panel visible. Cada proceso conserva su conversación y borrador.
+  if is_codex
+    let other = s:Find('codex')
+    if other
+      call win_gotoid(other)
+      call s:Dismiss()
+    endif
+  endif
   call s:Room()
   let t:['prev_' . a:kind] = win_getid()
   execute running ? 'botright sbuffer ' . b : 'botright new'
   if !running
-    let cmd = a:kind ==# 'codex' ? ['codex'] : [&shell]
+    let cmd = is_codex ? ['codex'] : [&shell]
+    if a:kind ==# 'resume' | call add(cmd, 'resume') | endif
     let b = term_start(cmd, {'curwin':1, 'cwd':s:root, 'exit_cb':function('s:Exited', [a:kind])})
     if b <= 0
       close
@@ -322,17 +333,36 @@ function! s:Panel(kind) abort
     let s:jobs[a:kind] = b
     call setbufvar(b, 'mini_' . a:kind, 1)
   endif
-  if a:kind ==# 'codex'
-    let &l:statusline = ' Codex  |  F12 ocultar  |  /quit salir'
+  if is_codex
+    let b:mini_codex = 1
+    let &l:statusline = a:kind ==# 'resume'
+          \ ? ' Codex · Retomar  |  Mayús+F12 ocultar  |  /quit salir'
+          \ : ' Codex  |  F12 ocultar  |  /quit salir'
   endif
   call s:Expand()
-  call s:Position(a:kind)
+  call s:Position(is_codex ? 'codex' : 'shell')
+  " Tras Ctrl-W N y Espacio r, recuperar la entrada de la terminal al volver.
+  if is_codex && running && term_getstatus(b) =~# 'normal'
+    normal! i
+  endif
 endfunction
 command! Codex call <SID>Panel('codex')
 nnoremap <silent> <F12> :Codex<CR>
 inoremap <silent> <F12> <Esc>:Codex<CR>
 tnoremap <silent> <F12> <C-W>:Codex<CR>
 nnoremap <silent> <Space>c :Codex<CR>
+command! CodexResume call <SID>Panel('resume')
+nnoremap <silent> <Space>r :CodexResume<CR>
+" Algunos terminales identifican Mayús+F12 como F24.
+if &term =~# '^\%(screen\|tmux\)'
+  execute "set <F24>=\<Esc>[24;2~"
+endif
+for s:key in ['<S-F12>', '<F24>']
+  execute 'nnoremap <silent> ' . s:key . ' :CodexResume<CR>'
+  execute 'inoremap <silent> ' . s:key . ' <Esc>:CodexResume<CR>'
+  execute 'tnoremap <silent> ' . s:key . ' <C-W>:CodexResume<CR>'
+endfor
+unlet s:key
 function! s:Git() abort
   call system('git -C ' . shellescape(s:root) . ' rev-parse --show-toplevel 2>/dev/null')
   if v:shell_error | echo 'Esta carpeta no pertenece a un repositorio Git' | return | endif
@@ -405,13 +435,14 @@ function! s:Help() abort
   let b:mini_help = 1
   setlocal buftype=nofile bufhidden=wipe noswapfile nonumber nobuflisted wrap linebreak
   call setline(1, [
-    \ ' miniVim  0.3    |    q para volver',
+    \ ' miniVim  0.4    |    q para volver',
     \ ' Espacio m rotar    Espacio 1/2/3 fijar    Espacio a auto    :Modo consultar',
     \ ' i escribir    Esc modo normal     :w guardar     :qa salir',
     \ ' F2 árbol      Intro abrir         % crear     d carpeta     R renombrar',
     \ ' F3 archivo    F8 buscar texto     Intro ir al resultado     q cerrar lista',
     \ ' F4 terminal   F4 ocultar/mostrar  Ctrl-W w cambiar panel     exit terminar',
     \ ' F12 o Espacio c    Codex    F12 ocultar y volver    /quit salir',
+    \ ' Mayús+F12 o Espacio r    Retomar un chat de Codex    :CodexResume',
     \ ' F5 Tig        u preparar/retirar  C commit    q volver       h ayuda de Tig',
     \ ' F6 y F7 columnas/filas o pestaña en compacto    Ctrl-W w cambiar panel',
     \ ' Espacio t pestaña nueva    gt siguiente    gT anterior    :tabedit archivo',
@@ -421,7 +452,7 @@ function! s:Help() abort
   setlocal nomodifiable
   nnoremap <buffer> q :call <SID>Dismiss()<CR>
   nnoremap <buffer> <F9> :call <SID>Dismiss()<CR>
-  resize 13
+  resize 14
   call s:Expand()
 endfunction
 nnoremap <silent> <F2> :call <SID>Tree()<CR>

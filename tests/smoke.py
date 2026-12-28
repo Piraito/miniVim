@@ -12,6 +12,7 @@ import termios
 import time
 import signal
 
+SHIFT_F12 = b'\x1b[24;2~'
 BASE = Path(__file__).resolve().parents[1]
 F = {2:b'\x1bOQ', 3:b'\x1bOR', 4:b'\x1bOS', 5:b'\x1b[15~', 6:b'\x1b[17~',
      7:b'\x1b[18~', 8:b'\x1b[19~', 9:b'\x1b[20~', 12:b'\x1b[24~'}
@@ -46,7 +47,7 @@ with tempfile.TemporaryDirectory() as tmp:
     home = Path(tmp)
     project = home / 'Proyecto de audio'
     project.mkdir()
-    os.environ.update(HOME=tmp, TERM='xterm-256color', SHELL='/bin/bash', LANG='C.UTF-8',
+    os.environ.update(HOME=tmp, TERM=os.getenv('MINIVIM_TEST_TERM', 'xterm-256color'), SHELL='/bin/bash', LANG='C.UTF-8',
                       GIT_CONFIG_NOSYSTEM='1', GIT_CONFIG_GLOBAL='/dev/null')
     (home / '.vimrc').write_text('let g:external_rc = 1\n')
     (project / 'voz prueba.py').write_text('print("hola")\n')
@@ -100,9 +101,12 @@ with tempfile.TemporaryDirectory() as tmp:
         send(":let g:origpath = $PATH | let $PATH = $HOME\r")
         send(F[12])
         check("len(term_list())", 1)
+        send(' r')
+        check("len(term_list())", 1)
         fake = home / 'codex'
         fake.write_text(
             '#!/bin/sh\n'
+            'echo "$#:$*" >> "$HOME/args.log"\n'
             'echo "$$ $PWD" >> "$HOME/start.log"\n'
             'while read -r line; do\n'
             '  [ "$line" = /quit ] && exit 0\n'
@@ -129,6 +133,30 @@ with tempfile.TemporaryDirectory() as tmp:
         job = starts[0].split()[0]
         assert (home/'input.log').read_text().splitlines() == [job+' uno',job+' dos']
         print('OK · Codex conserva el proceso y la raíz del proyecto')
+        # Mayús+F12 abre el selector sin enviar texto al chat actual.
+        send(F[12], 0.25)
+        send('borrador')
+        send(SHIFT_F12, 0.3)
+        check("[get(b:, 'mini_resume', 0), len(term_list())]", [1, 3], True)
+        send('selector\r')
+        send(SHIFT_F12)
+        check('&buftype', '')
+        send(' r', 0.25)
+        send('retomado\r')
+        send(F[12], 0.25)
+        send(' intacto\r')
+        send('/quit\r', 0.35)
+        check('len(term_list())', 2)
+        send(':CodexResume\r', 0.25)
+        send('/quit\r', 0.35)
+        check('len(term_list())', 1)
+        starts = (home / 'start.log').read_text().splitlines()
+        assert len(starts) == 3 and all(s.endswith(' ' + str(project)) for s in starts)
+        chat, picker = [s.split()[0] for s in starts[-2:]]
+        assert (home/'args.log').read_text().splitlines() == ['0:', '0:', '1:resume']
+        assert (home/'input.log').read_text().splitlines()[-3:] == [
+            picker+' selector', picker+' retomado', chat+' borrador intacto']
+        print('OK · Mayús+F12, Espacio r y :CodexResume conservan ambos procesos')
         send(F[4], 0.3)
         send('echo "$var" > terminal.txt\r', 0.3)
         assert (project/'terminal.txt').read_text() == 'ok\n', bytes(trace[-500:])
@@ -230,6 +258,20 @@ with tempfile.TemporaryDirectory() as tmp:
         last = (home/'input.log').read_text().splitlines()[-3:]
         assert len({line.split()[0] for line in last}) == 1, last
         assert [line.split()[1] for line in last] == ['primero', 'segundo', 'tercero']
+        # Desde el móvil, salir del modo terminal con Ctrl+W N antes de Espacio r.
+        resize(80, 41)
+        send(' r', 0.25)
+        check("[get(b:, 'mini_resume', 0), winnr('$')]", [1, 2], True)
+        resize(65, 34)
+        send(b'\x17N')
+        send(' r', 0.25)
+        check("[getline('$'), &modified, winnr('$')]", ['BORRADOR', 1, 1])
+        send(b'i' + SHIFT_F12, 0.3)
+        check("[get(b:, 'mini_resume', 0), winnr('$')]", [1, 1], True)
+        send('/quit\r', 0.35)
+        check("[getline('$'), &modified, len(term_list())]", ['BORRADOR', 1, 0])
+        assert (home/'args.log').read_text().splitlines() == [
+            '0:', '0:', '1:resume', '0:', '1:resume']
         assert (project / 'guía.md').read_text() == 'hola\n'
         send(':write\r')
         send(F[2])

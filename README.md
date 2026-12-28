@@ -94,6 +94,7 @@ Pulsa `i` para escribir y `Esc` para volver al modo normal. Confirma los comando
 | F8 o Espacio f | Buscar texto literal sin distinguir mayúsculas. |
 | F9 o Espacio h | Mostrar la ayuda rápida. Pulsa `q` para cerrarla. |
 | F12 o Espacio c | Abrir u ocultar Codex CLI. |
+| Mayús+F12 o Espacio r | Retomar una conversación de Codex. |
 | Ctrl+W y luego w | Pasar al panel siguiente, también desde la consola. |
 | Espacio t | Crear una pestaña. Usa `gt` y `gT` para avanzar y retroceder. |
 | Espacio s o `:w` | Guardar el archivo. Para uno nuevo usa `:w nombre.py`. |
@@ -116,6 +117,14 @@ Desde un proyecto de confianza pulsa **F12** o ejecuta `:Codex`. El panel ocupa 
 - Guarda los archivos que quieras que lea Codex. miniVim ejecuta `codex` en la raíz del proyecto con la configuración de la CLI. El panel no envía automáticamente tu selección ni el contenido sin guardar.
 - Al ocultar el panel se comprueban los cambios en disco. También puedes ejecutar `:checktime` y revisar las diferencias con **F5**.
 - Si el panel se cierra al arrancar, ejecuta `codex` en **F4** para leer el diagnóstico.
+
+### Retomar una conversación
+
+Pulsa **Mayús+F12** o ejecuta `:CodexResume` para abrir el selector de conversaciones del proyecto. En el móvil, desde el editor en modo normal, pulsa **Espacio** y después **r** minúscula. Elige un chat y confirma con Intro.
+
+La primera vez, miniVim ejecuta `codex resume` en la raíz del proyecto. El proceso de **F12** permanece independiente, con su borrador intacto. Cada atajo muestra u oculta su propio proceso. Para elegir otro chat dentro de la sesión retomada, usa `/resume` en Codex. Para cerrarla, usa `/quit`.
+
+Si ya estás escribiendo en la terminal, pulsa **Ctrl+W** y después **N** mayúscula para pasar al modo normal de terminal antes de usar **Espacio r**. Así puedes escribir espacios y letras en el chat sin activar atajos. Si el teclado o el emulador interceptan Mayús+F12, utiliza la secuencia con Espacio.
 
 ## Actualización
 
@@ -160,7 +169,7 @@ python3 tests/smoke.py
 MINIVIM_TEST_COLS=150 python3 tests/smoke.py
 ```
 
-La prueba crea un directorio personal y un repositorio temporales. En un pseudoterminal verifica la edición, el árbol, las búsquedas, Git, las divisiones, los cambios de tamaño y la conservación de los procesos y de las ediciones pendientes. Utiliza una CLI simulada para el panel de Codex. No necesita red ni credenciales.
+La prueba crea un directorio personal y un repositorio temporales. En un pseudoterminal verifica la edición, el árbol, las búsquedas, Git, las divisiones, los cambios de tamaño y la conservación de los procesos y de las ediciones pendientes. Utiliza una CLI simulada para comprobar los atajos de Codex, los argumentos de `resume` y la conservación del borrador de F12. Puedes elegir el tipo de terminal de la prueba con `MINIVIM_TEST_TERM`, por ejemplo `MINIVIM_TEST_TERM=screen python3 tests/smoke.py`. No necesita red ni credenciales.
 
 Probado en Linux con Vim 8.2.2434 y 9.1.1230, Tig 2.5.8 y ripgrep 15.2.0.
 
