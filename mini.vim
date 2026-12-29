@@ -1,4 +1,4 @@
-" miniVim 0.7.1 · Vim 8.2+ para terminal
+" miniVim 0.7.2 · Vim 8.2+ para terminal
 set nocompatible
 scriptencoding utf-8
 let &runtimepath = escape($VIMRUNTIME, ', ')
@@ -51,8 +51,7 @@ endif
 set statusline=\ %<%f\ %m%r%=%y\ \ %l:%c
 function! MiniBar() abort
   if exists('t:mini_zoom')
-    let hint = &buftype ==# 'terminal' ? 'Ctrl-W z' : 'Espacio z'
-    return '%#TabLineSel# ZOOM %#TabLineFill# %t%m%=%#TabLine# F11 / ' . hint . ' '
+    return '%#TabLineSel# ZOOM %#TabLineFill# %t%m%=%#TabLine# Ctrl+W z Volver '
   endif
   let label = s:Label()
   if s:mode ==# 'compacto' || &columns < 70
@@ -72,7 +71,7 @@ function! MiniBar() abort
     let bar .= (t == tabpagenr() ? '%#TabLineSel#' : '%#TabLine#') . '%' . t . 'T '
           \ . substitute(strcharpart(name, 0, 23), '%', '%%', 'g') . (getbufvar(b, '&modified') ? ' + ' : ' ') . '%T'
   endfor
-  return bar . '%#TabLineFill#%=' . (&columns >= 125 ? ' F2 Árbol  F3 Abrir  F4 Terminal  F5 Git  ' : '') . 'F9 Ayuda  F10 Salir  F11 Zoom  F12 Codex '
+  return bar . '%#TabLineFill#%=' . (&columns >= 125 ? ' F2 Árbol  F3 Abrir  F4 Terminal  F5 Git  ' : '') . 'F9 Ayuda  F10 Salir  Ctrl+W z Zoom  F12 Codex '
 endfunction
 set tabline=%!MiniBar()
 " La preferencia es común a toda la sesión. Cada pestaña conserva su editor.
@@ -132,7 +131,7 @@ function! s:Unzoom() abort
   endif
   redrawtabline
 endfunction
-function! s:Zoom() abort
+function! s:Zoom(visual = 0) abort
   if exists('t:mini_zoom')
     call s:Unzoom()
   elseif winnr('$') > 1
@@ -148,10 +147,15 @@ function! s:Zoom() abort
   else
     echo 'El panel ya ocupa toda la pantalla'
   endif
-  if &buftype ==# 'terminal' && term_getstatus(bufnr('%')) =~# 'normal'
+  if a:visual
+    normal! gv
+  elseif &buftype ==# 'terminal' && term_getstatus(bufnr('%')) =~# 'normal'
     normal! i
   endif
 endfunction
+nnoremap <silent> <C-W>z :call <SID>Zoom()<CR>
+inoremap <silent> <C-W>z <C-\><C-O>:call <SID>Zoom()<CR>
+xnoremap <silent> <C-W>z <Esc>:call <SID>Zoom(1)<CR>
 nnoremap <silent> <Space>z :call <SID>Zoom()<CR>
 tnoremap <silent> <C-W>z <C-W>:call <SID>Zoom()<CR>
 function! s:Dismiss() abort
@@ -526,13 +530,13 @@ function! s:Help() abort
   let b:mini_help = 1
   setlocal buftype=nofile bufhidden=wipe noswapfile nonumber nobuflisted wrap linebreak
   call setline(1, [
-    \ ' miniVim  0.7.1  |    q para volver',
+    \ ' miniVim  0.7.2  |    q para volver',
     \ ' Espacio m rotar    Espacio 1/2/3 fijar    Espacio a auto    :Modo consultar',
     \ ' i escribir    Esc modo normal     :w guardar     F10 o Espacio q salir',
     \ ' F2 árbol      Intro abrir         % crear     d carpeta     R renombrar',
     \ ' F3 archivo    F8 buscar texto     Intro ir al resultado     q cerrar lista',
     \ ' F4 terminal   F4 ocultar/mostrar  Ctrl-W w cambiar panel     exit terminar',
-    \ ' F11 o Espacio z    Maximizar/restaurar    Ctrl-W z en terminal y Codex',
+    \ ' Ctrl+W z           Maximizar o restaurar cualquier panel',
     \ ' Espacio y    Ratón: selección del terminal / navegación en Vim',
     \ ' F12 o Espacio c    Codex    F12 ocultar y volver    /quit salir',
     \ ' Mayús+F12 o Espacio r    Historial de todos los proyectos    :CodexResume',

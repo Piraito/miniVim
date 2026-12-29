@@ -77,12 +77,11 @@ def check_launcher(exe):
 def check_zoom(terminal=False):
     prefix = b'\x17' if terminal else b''
     send(prefix + b":let g:before = [win_getid(), winlayout(), winrestcmd(), tabpagenr('$')]\r")
-    send(F[11], 0.25)
+    send(b'\x17z', 0.25)
     check("[winnr('$'), winwidth(0) == &columns, exists('t:mini_zoom')]", [1, 1, 1], terminal)
     if terminal:
         check("term_getsize(bufnr('%')) == [winheight(0), &columns]", 1, True)
-        send(b'\x17N')
-    send(' z', 0.25)
+    send(b'\x17z', 0.25)
     check("[win_getid(), winlayout(), winrestcmd(), tabpagenr('$')] == g:before", 1, terminal)
 
 
@@ -111,6 +110,12 @@ with tempfile.TemporaryDirectory() as tmp:
     try:
         send('', 0.8)
         check("[winnr('$'), &ft, exists('g:external_rc')]", [2,'',0])
+        # El mismo atajo conserva el punto de inserción y la selección.
+        send('iuna zona\x17z de\x17z prueba\x1b', 0.3)
+        check("[getline('.'), winnr('$')]", ['una zona de prueba', 2])
+        send('0vll\x17z\x17zy', 0.3)
+        check("[@0, winnr('$')]", ['una', 2])
+        send(':set nomodified | enew\r')
         # Copia local por defecto. El clic derecho nunca debe invocar NetrwLocalRm.
         check('&mouse', '')
         send(' y')
@@ -131,6 +136,11 @@ with tempfile.TemporaryDirectory() as tmp:
             send('echo ' + mode)
             if mode != 'compacto':
                 check_zoom(True)
+                if mode == 'completo':
+                    # Restaurar una selección sin enviar teclas a Bash.
+                    send(b'\x17N$vh\x17z\x17zy', 0.4)
+                    check('@0', 'to')
+                    send('i')
             else:
                 send(F[11])
                 check("tabpagenr('$')", 1, True)
@@ -184,6 +194,7 @@ with tempfile.TemporaryDirectory() as tmp:
         check("winnr('$')", 2)
         send(':1wincmd w\r')
         check('&ft', 'netrw')
+        check_zoom()
         send(' z')
         check("[&ft, winnr('$')]", ['netrw', 1])
         send('/guía\r\r', 0.3)

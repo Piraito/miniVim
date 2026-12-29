@@ -95,7 +95,7 @@ Pulsa `i` para escribir y `Esc` para volver al modo normal. Confirma los comando
 | F8 o Espacio f | Buscar texto literal sin distinguir mayúsculas. |
 | F9 o Espacio h | Mostrar la ayuda rápida. Pulsa `q` para cerrarla. |
 | F10 o Espacio q | Salir de miniVim, incluidas todas las pestañas y terminales integradas. |
-| F11 o Espacio z | Maximizar el panel activo o recuperar la distribución anterior. |
+| Ctrl+W z | Maximizar el panel activo o recuperar la distribución anterior. |
 | F12 o Espacio c | Abrir u ocultar Codex CLI. |
 | Mayús+F12 o Espacio r | Retomar una conversación de Codex. |
 | Ctrl+W y luego w | Pasar al panel siguiente, también desde la consola. |
@@ -135,10 +135,9 @@ Pulsa **F2** desde la consola para mostrar u ocultar el árbol. Si estabas escri
 
 ### Maximizar un panel
 
-Pulsa **F11** para que el panel activo ocupe toda la zona de trabajo. Aparecerá **ZOOM** en la barra superior. Repite el atajo para volver a la distribución anterior. Si el panel ya ocupa toda la pantalla, se queda como está.
+Pulsa **Ctrl+W**, suelta ambas teclas y pulsa **z**. Repite el mismo atajo para volver. Funciona en el editor, el árbol, la ayuda, la terminal y Codex, incluso mientras escribes. La barra superior indica **ZOOM**. Si el panel ya ocupa toda la pantalla, se queda como está.
 
-- En modo normal puedes usar **Espacio z**.
-- Mientras escribes en Bash o Codex, pulsa **Ctrl+W** y después **z**. Es útil en el móvil o cuando la aplicación de terminal reserva F11.
+También siguen disponibles **F11** y, en modo normal, **Espacio z**. Para cerrar la ventana de vista previa de Vim usa `:pclose`.
 
 El zoom usa una pestaña temporal con el mismo contenido y el mismo proceso. Puedes seguir escribiendo y volver sin perder el borrador. Si la pantalla cambia de tamaño, al volver se aplica el modo de visualización correspondiente.
 
