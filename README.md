@@ -28,7 +28,7 @@ bash minivim .
 2. Pulsa **F6** y busca `mini.vim` con **F3**. En modo compacto se abrirá en otra pestaña. En una terminal más amplia podrás ver ambos archivos en paralelo.
 3. Abre la consola con **F4** y ejecuta `git status`. Vuelve a pulsar **F4** para ocultarla y recuperarla. Escribe `exit` para terminar el proceso.
 4. Abre **F5** para explorar los cambios con Tig. Pulsa `q` para volver.
-5. Pulsa **F9** para consultar los atajos. Para salir del editor, pulsa `Esc`, escribe `:qa` y confirma con Intro. Vim te avisará si quedan cambios sin guardar.
+5. Pulsa **F9** para consultar los atajos y **F10** para salir de miniVim. En el móvil puedes pulsar **Espacio** y después **q** en modo normal.
 
 ## Instalación por usuario
 
@@ -93,6 +93,7 @@ Pulsa `i` para escribir y `Esc` para volver al modo normal. Confirma los comando
 | F6 / F7 | Dividir en columnas o filas. En compacto se abre otra pestaña. |
 | F8 o Espacio f | Buscar texto literal sin distinguir mayúsculas. |
 | F9 o Espacio h | Mostrar la ayuda rápida. Pulsa `q` para cerrarla. |
+| F10 o Espacio q | Salir de miniVim, incluidas todas las pestañas y terminales integradas. |
 | F12 o Espacio c | Abrir u ocultar Codex CLI. |
 | Mayús+F12 o Espacio r | Retomar una conversación de Codex. |
 | Ctrl+W y luego w | Pasar al panel siguiente, también desde la consola. |
@@ -107,9 +108,21 @@ Pulsa `i` para escribir y `Esc` para volver al modo normal. Confirma los comando
 - **Git.** En la vista de estado de Tig, selecciona un archivo y pulsa Intro para ver las diferencias. Usa `u` para preparar o retirar cambios, `C` mayúscula para iniciar un commit y `q` para volver.
 - **Edición.** En modo de inserción, Ctrl+N o Ctrl+P completan palabras. Los atajos con Espacio se usan en modo normal. Algunos emuladores de terminal reservan teclas de función.
 
+### Salir de miniVim
+
+Pulsa **F10** desde el editor, la consola, Codex o Tig. También puedes usar **Espacio q** en modo normal. Si hay una búsqueda esperando texto, cancélala primero con **Esc**.
+
+Si todo está guardado y las terminales están cerradas, sales directamente. En los demás casos, miniVim avisa de los documentos pendientes y las terminales que se cerrarán, incluso las ocultas.
+
+- **Intro** o **C** cancela la salida.
+- Con cambios pendientes, **G** guarda todo y sale. Para cada documento sin nombre, escribe la ruta o pulsa Intro sin escribir nada para cancelar. **D** descarta los cambios y sale.
+- Si solo quedan terminales activas, **S** confirma la salida.
+
+Al salir se cierran los procesos integrados. Si prefieres dejarlos en marcha en tmux, pulsa **Ctrl+B** y después **d** para desconectarte.
+
 ### Cambiar de panel sin usar el ratón
 
-Las teclas **F2 a F9**, **F12** y **Mayús+F12** funcionan también mientras escribes en Bash, Codex o Tig. miniVim recibe esas teclas antes que el programa del panel. Los atajos con Espacio siguen reservados para el modo normal de Vim.
+Las teclas **F2 a F10**, **F12** y **Mayús+F12** funcionan también mientras escribes en Bash, Codex o Tig. miniVim recibe esas teclas antes que el programa del panel. Los atajos con Espacio siguen reservados para el modo normal de Vim.
 
 Pulsa **F2** desde la consola para mostrar u ocultar el árbol. Si estabas escribiendo un comando, se conserva la línea sin ejecutarla.
 

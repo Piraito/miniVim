@@ -1,4 +1,4 @@
-" miniVim 0.5.1 · Vim 8.2+ para terminal
+" miniVim 0.6.0 · Vim 8.2+ para terminal
 set nocompatible
 scriptencoding utf-8
 let &runtimepath = escape($VIMRUNTIME, ', ')
@@ -66,7 +66,7 @@ function! MiniBar() abort
     let bar .= (t == tabpagenr() ? '%#TabLineSel#' : '%#TabLine#') . '%' . t . 'T '
           \ . substitute(strcharpart(name, 0, 23), '%', '%%', 'g') . (getbufvar(b, '&modified') ? ' + ' : ' ') . '%T'
   endfor
-  return bar . '%#TabLineFill#%=' . (&columns >= 110 ? ' F2 Árbol  F3 Abrir  F4 Terminal  F5 Git  ' : '') . 'F9 Ayuda  F12 Codex '
+  return bar . '%#TabLineFill#%=' . (&columns >= 110 ? ' F2 Árbol  F3 Abrir  F4 Terminal  F5 Git  ' : '') . 'F9 Ayuda  F10 Salir  F12 Codex '
 endfunction
 set tabline=%!MiniBar()
 " La preferencia es común a toda la sesión. Cada pestaña conserva su editor.
@@ -429,19 +429,58 @@ function! s:Restore() abort
 endfunction
 command! Recordar call <SID>Save()
 command! Reabrir call <SID>Restore()
+function! s:Pending() abort
+  " Una terminal activa también puede aparecer marcada como modificada.
+  return filter(getbufinfo({'bufmodified': 1}), 'getbufvar(v:val.bufnr, "&buftype") !=# "terminal"')
+endfunction
+function! s:Quit() abort
+  let pending = s:Pending()
+  let running = len(filter(term_list(), 'term_getstatus(v:val) =~# "running"'))
+  if empty(pending) && !running
+    qall
+    return
+  endif
+  let msg = ['¿Salir de miniVim?']
+  if !empty(pending)
+    call add(msg, 'Documentos sin guardar: ' . len(pending))
+  endif
+  if running
+    call add(msg, 'Se cerrarán las terminales activas (' . running . ') y sus procesos.')
+  endif
+  let choices = empty(pending) ? "&Cancelar\n&Salir" : "&Cancelar\n&Guardar y salir\n&Descartar y salir"
+  let choice = confirm(join(msg, "\n"), choices, 1)
+  if choice <= 1 | return | endif
+  if choice == 2 && !empty(pending)
+    for doc in pending
+      if empty(doc.name)
+        execute 'hide buffer ' . doc.bufnr
+        let path = input('Guardar como (Intro para cancelar): ', '', 'file')
+        if empty(path) | return | endif
+        execute 'saveas ' . fnameescape(path)
+      endif
+    endfor
+    wall
+  endif
+  " No descartar cambios si una escritura falla o aparece otro documento.
+  if choice == 3 || empty(s:Pending())
+    qall!
+  endif
+endfunction
+nnoremap <silent> <Space>q :call <SID>Quit()<CR>
+xnoremap <silent> <F10> <Esc>:call <SID>Quit()<CR>
 function! s:Help() abort
   call s:Room()
   botright new
   let b:mini_help = 1
   setlocal buftype=nofile bufhidden=wipe noswapfile nonumber nobuflisted wrap linebreak
   call setline(1, [
-    \ ' miniVim  0.5.1  |    q para volver',
+    \ ' miniVim  0.6.0  |    q para volver',
     \ ' Espacio m rotar    Espacio 1/2/3 fijar    Espacio a auto    :Modo consultar',
-    \ ' i escribir    Esc modo normal     :w guardar     :qa salir',
+    \ ' i escribir    Esc modo normal     :w guardar     F10 o Espacio q salir',
     \ ' F2 árbol      Intro abrir         % crear     d carpeta     R renombrar',
     \ ' F3 archivo    F8 buscar texto     Intro ir al resultado     q cerrar lista',
     \ ' F4 terminal   F4 ocultar/mostrar  Ctrl-W w cambiar panel     exit terminar',
-    \ ' F2 a F9 también funcionan en la terminal, en Codex y en Tig',
+    \ ' F2 a F10 también funcionan en la terminal, en Codex y en Tig',
     \ ' F12 o Espacio c    Codex    F12 ocultar y volver    /quit salir',
     \ ' Mayús+F12 o Espacio r    Historial de todos los proyectos    :CodexResume',
     \ ' F5 alternar Tig    u preparar/retirar    C commit    q salir de Tig',
@@ -462,11 +501,11 @@ let s:actions = {
       \ 'F4': function('s:Panel', ['shell']), 'F5': function('s:Git'),
       \ 'F6': function('s:Split', [1]), 'F7': function('s:Split', [0]),
       \ 'F8': function('s:Search', [0]), 'F9': function('s:Help'),
-      \ 'F12': function('s:Panel', ['codex']),
+      \ 'F10': function('s:Quit'), 'F12': function('s:Panel', ['codex']),
       \ 'S-F12': function('s:Panel', ['resume'])}
 function! s:FunctionKey(key) abort
   " Mantener Tig en su pestaña al abrir una herramienta en la de origen.
-  if exists('b:mini_git_origin')
+  if a:key !=# 'F10' && exists('b:mini_git_origin')
     if !win_gotoid(b:mini_git_origin) | tabnew | endif
     if a:key ==# 'F5' | return | endif
   endif

@@ -16,7 +16,7 @@ SHIFT_F12 = b'\x1b[24;2~'
 RESUME = 'resume --all --include-non-interactive'
 BASE = Path(__file__).resolve().parents[1]
 F = {2:b'\x1bOQ', 3:b'\x1bOR', 4:b'\x1bOS', 5:b'\x1b[15~', 6:b'\x1b[17~',
-     7:b'\x1b[18~', 8:b'\x1b[19~', 9:b'\x1b[20~', 12:b'\x1b[24~'}
+     7:b'\x1b[18~', 8:b'\x1b[19~', 9:b'\x1b[20~', 10:b'\x1b[21~', 12:b'\x1b[24~'}
 
 
 def send(keys, delay=0.11):
@@ -103,6 +103,9 @@ with tempfile.TemporaryDirectory() as tmp:
         send(F[4])
         send(F[5], 0.6)
         check("[tabpagenr('$'), len(term_list())]", [2, 2], True)
+        send(F[10])
+        send('c')
+        check("[exists('b:mini_git_origin'), len(term_list())]", [1, 2], True)
         send(F[5])
         check("get(b:, 'mini_shell', 0)", 1, True)
         send(F[5])
@@ -186,6 +189,8 @@ with tempfile.TemporaryDirectory() as tmp:
         # Mayús+F12 abre el selector sin enviar texto al chat actual.
         send(F[12], 0.25)
         send('borrador')
+        send(F[10])
+        send('\r')  # Cancelar por defecto sin enviar nada a Codex.
         send(SHIFT_F12, 0.3)
         check("[get(b:, 'mini_resume', 0), len(term_list())]", [1, 3], True)
         send('selector\r')
@@ -347,7 +352,28 @@ with tempfile.TemporaryDirectory() as tmp:
         check("[&buftype, winnr('$')]", ['', 1])
         resize(122, 34)
         layout('auto/completo', 2)
-        send(':qa\r', 0.4)
+        # Salir desde una terminal con cambios ocultos, incluidos los de [Sin nombre].
+        resize(65, 34)
+        send(':edit guía.md\r')
+        send('GoFINAL\x1b', 0.2)
+        send(':enew\r')
+        send('inotas\x1b', 0.2)
+        send(' q')
+        send('c')
+        check("[getline(1), &modified]", ['notas', 1])
+        send(F[4], 0.3)
+        trace.clear()
+        send(F[10])
+        assert b'Documentos sin guardar: 2' in trace and b'terminales activas (1)' in trace, bytes(trace[-600:])
+        send('\r')
+        check("get(b:, 'mini_shell', 0)", 1, True)
+        send(F[10])
+        send('g')
+        send('\r')  # No dar nombre al borrador cancela la salida.
+        check("[getline(1), &modified, len(term_list())]", ['notas', 1, 1])
+        send(' q')
+        send('g')
+        send('mis notas.txt\r', 0.4)
         # El pseudoterminal puede llegar a EOF antes de que waitpid vea la salida.
         for _ in range(100):
             child, status = os.waitpid(pid, os.WNOHANG)
@@ -357,6 +383,9 @@ with tempfile.TemporaryDirectory() as tmp:
                 break
             time.sleep(0.02)
         assert pid is None, bytes(trace[-600:])
+        assert (project/'mis notas.txt').read_text() == 'notas\n'
+        assert (project/'guía.md').read_text().endswith('FINAL\n')
+        print('OK · F10 y Espacio q cancelan o guardan antes de cerrar las terminales')
     finally:
         if pid:
             try:

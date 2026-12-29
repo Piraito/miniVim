@@ -21,7 +21,7 @@ if [[ ${1:-} == --check ]]; then
   else
     echo 'Codex CLI (opcional): no encontrado en PATH'
   fi
-  echo 'miniVim 0.5.1 · Dependencias disponibles'
+  echo 'miniVim 0.6.0 · Dependencias disponibles'
   exit 0
 fi
 if [[ $# -eq 1 && -d $1 ]]; then
