@@ -89,7 +89,7 @@ Pulsa `i` para escribir y `Esc` para volver al modo normal. Confirma los comando
 | F2 o Espacio b | Mostrar u ocultar el árbol de archivos. |
 | F3, Ctrl+P o Espacio p | Buscar parte del nombre o de la ruta. |
 | F4 | Abrir u ocultar la consola del proyecto. |
-| F5 o Espacio g | Abrir la vista de estado de Git en Tig. |
+| F5 o Espacio g | Alternar entre la pestaña de Tig y el panel de origen. |
 | F6 / F7 | Dividir en columnas o filas. En compacto se abre otra pestaña. |
 | F8 o Espacio f | Buscar texto literal sin distinguir mayúsculas. |
 | F9 o Espacio h | Mostrar la ayuda rápida. Pulsa `q` para cerrarla. |
@@ -107,6 +107,16 @@ Pulsa `i` para escribir y `Esc` para volver al modo normal. Confirma los comando
 - **Git.** En la vista de estado de Tig, selecciona un archivo y pulsa Intro para ver las diferencias. Usa `u` para preparar o retirar cambios, `C` mayúscula para iniciar un commit y `q` para volver.
 - **Edición.** En modo de inserción, Ctrl+N o Ctrl+P completan palabras. Los atajos con Espacio se usan en modo normal. Algunos emuladores de terminal reservan teclas de función.
 
+### Cambiar de panel sin usar el ratón
+
+Las teclas **F2 a F9**, **F12** y **Mayús+F12** funcionan también mientras escribes en Bash, Codex o Tig. miniVim recibe esas teclas antes que el programa del panel. Los atajos con Espacio siguen reservados para el modo normal de Vim.
+
+Pulsa **F2** desde la consola para mostrar u ocultar el árbol. Si estabas escribiendo un comando, se conserva la línea sin ejecutarla.
+
+- En modo completo, **Ctrl+W** y después **j** baja a la consola si la tienes debajo. Usa **h**, **j**, **k** y **l** después de **Ctrl+W** para moverte a la izquierda, abajo, arriba y a la derecha.
+- En compacto e intermedio, el árbol sustituye a la consola. Pulsa **F4** para recuperarla. Si estabas en Codex, vuelve con **F12** o **Mayús+F12** según el panel.
+- Desde Tig, **F5** vuelve al panel de origen y conserva la pestaña de Git. Las demás teclas de función actúan en la pestaña de origen. Pulsa **q** dentro de Tig para terminarlo.
+
 ## Codex CLI opcional
 
 Si quieres usar el panel, sigue la [guía de instalación de Codex CLI](https://developers.openai.com/codex/cli/). Comprueba que `codex --version` funciona e inicia sesión con `codex login`. En equipos sin navegador puedes probar `codex login --device-auth`.
@@ -117,6 +127,14 @@ Desde un proyecto de confianza pulsa **F12** o ejecuta `:Codex`. El panel ocupa 
 - Guarda los archivos que quieras que lea Codex. miniVim ejecuta `codex` en la raíz del proyecto con la configuración de la CLI. El panel no envía automáticamente tu selección ni el contenido sin guardar.
 - Al ocultar el panel se comprueban los cambios en disco. También puedes ejecutar `:checktime` y revisar las diferencias con **F5**.
 - Si el panel se cierra al arrancar, ejecuta `codex` en **F4** para leer el diagnóstico.
+
+Si tu ejecutable de Codex indica que necesita `--no-daemon` y has comprobado que así arranca en la consola, puedes activar esa opción solo para esta sesión de miniVim.
+
+```bash
+MINIVIM_CODEX_NO_DAEMON=1 minivim .
+```
+
+En esa sesión **F12** ejecuta `codex --no-daemon` y **Mayús+F12** ejecuta `codex --no-daemon resume`. Los atajos con Espacio usan los mismos comandos. Por defecto miniVim deja que la CLI elija cómo arrancar.
 
 ### Retomar una conversación
 

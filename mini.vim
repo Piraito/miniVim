@@ -1,4 +1,4 @@
-" miniVim 0.4.0 · Vim 8.2+ para terminal
+" miniVim 0.5.0 · Vim 8.2+ para terminal
 set nocompatible
 scriptencoding utf-8
 let &runtimepath = escape($VIMRUNTIME, ', ')
@@ -323,6 +323,9 @@ function! s:Panel(kind) abort
   execute running ? 'botright sbuffer ' . b : 'botright new'
   if !running
     let cmd = is_codex ? ['codex'] : [&shell]
+    if is_codex && $MINIVIM_CODEX_NO_DAEMON ==# '1'
+      call add(cmd, '--no-daemon')
+    endif
     if a:kind ==# 'resume' | call add(cmd, 'resume') | endif
     let b = term_start(cmd, {'curwin':1, 'cwd':s:root, 'exit_cb':function('s:Exited', [a:kind])})
     if b <= 0
@@ -347,27 +350,22 @@ function! s:Panel(kind) abort
   endif
 endfunction
 command! Codex call <SID>Panel('codex')
-nnoremap <silent> <F12> :Codex<CR>
-inoremap <silent> <F12> <Esc>:Codex<CR>
-tnoremap <silent> <F12> <C-W>:Codex<CR>
-nnoremap <silent> <Space>c :Codex<CR>
 command! CodexResume call <SID>Panel('resume')
+nnoremap <silent> <Space>c :Codex<CR>
 nnoremap <silent> <Space>r :CodexResume<CR>
-" Algunos terminales identifican Mayús+F12 como F24.
-if &term =~# '^\%(screen\|tmux\)'
-  execute "set <F24>=\<Esc>[24;2~"
-endif
-for s:key in ['<S-F12>', '<F24>']
-  execute 'nnoremap <silent> ' . s:key . ' :CodexResume<CR>'
-  execute 'inoremap <silent> ' . s:key . ' <Esc>:CodexResume<CR>'
-  execute 'tnoremap <silent> ' . s:key . ' <C-W>:CodexResume<CR>'
-endfor
-unlet s:key
+let s:gitwin = 0
 function! s:Git() abort
+  let origin = win_getid()
+  if s:gitwin && win_gotoid(s:gitwin)
+    let b:mini_git_origin = origin
+    return
+  endif
   call system('git -C ' . shellescape(s:root) . ' rev-parse --show-toplevel 2>/dev/null')
   if v:shell_error | echo 'Esta carpeta no pertenece a un repositorio Git' | return | endif
   tabnew
   call term_start(['tig','status'], {'curwin':1, 'cwd':s:root, 'term_finish':'close'})
+  let s:gitwin = win_getid()
+  let b:mini_git_origin = origin
 endfunction
 function! s:Search(files) abort
   let q = input(a:files ? 'Nombre parcial del archivo: ' : 'Texto literal: ')
@@ -435,15 +433,16 @@ function! s:Help() abort
   let b:mini_help = 1
   setlocal buftype=nofile bufhidden=wipe noswapfile nonumber nobuflisted wrap linebreak
   call setline(1, [
-    \ ' miniVim  0.4    |    q para volver',
+    \ ' miniVim  0.5    |    q para volver',
     \ ' Espacio m rotar    Espacio 1/2/3 fijar    Espacio a auto    :Modo consultar',
     \ ' i escribir    Esc modo normal     :w guardar     :qa salir',
     \ ' F2 árbol      Intro abrir         % crear     d carpeta     R renombrar',
     \ ' F3 archivo    F8 buscar texto     Intro ir al resultado     q cerrar lista',
     \ ' F4 terminal   F4 ocultar/mostrar  Ctrl-W w cambiar panel     exit terminar',
+    \ ' F2 a F9 también funcionan en la terminal, en Codex y en Tig',
     \ ' F12 o Espacio c    Codex    F12 ocultar y volver    /quit salir',
     \ ' Mayús+F12 o Espacio r    Retomar un chat de Codex    :CodexResume',
-    \ ' F5 Tig        u preparar/retirar  C commit    q volver       h ayuda de Tig',
+    \ ' F5 alternar Tig    u preparar/retirar    C commit    q salir de Tig',
     \ ' F6 y F7 columnas/filas o pestaña en compacto    Ctrl-W w cambiar panel',
     \ ' Espacio t pestaña nueva    gt siguiente    gT anterior    :tabedit archivo',
     \ ' Espacio s guardar    Espacio p archivo    Espacio f buscar    Espacio g Git',
@@ -455,18 +454,35 @@ function! s:Help() abort
   resize 14
   call s:Expand()
 endfunction
-nnoremap <silent> <F2> :call <SID>Tree()<CR>
-nnoremap <silent> <F3> :call <SID>Search(1)<CR>
-nnoremap <silent> <F4> :call <SID>Panel('shell')<CR>
-tnoremap <silent> <F4> <C-W>:call <SID>Panel('shell')<CR>
-nnoremap <silent> <F5> :call <SID>Git()<CR>
-nnoremap <silent> <F6> :call <SID>Split(1)<CR>
-nnoremap <silent> <F7> :call <SID>Split(0)<CR>
-nnoremap <silent> <F8> :call <SID>Search(0)<CR>
-nnoremap <silent> <F9> :call <SID>Help()<CR>
-for s:n in range(2,9)
-  execute 'imap <F' . s:n . '> <Esc><F' . s:n . '>'
+" Las acciones se ejecutan en Vim, sin enviar la tecla al proceso del panel.
+let s:actions = {
+      \ 'F2': function('s:Tree'), 'F3': function('s:Search', [1]),
+      \ 'F4': function('s:Panel', ['shell']), 'F5': function('s:Git'),
+      \ 'F6': function('s:Split', [1]), 'F7': function('s:Split', [0]),
+      \ 'F8': function('s:Search', [0]), 'F9': function('s:Help'),
+      \ 'F12': function('s:Panel', ['codex']),
+      \ 'S-F12': function('s:Panel', ['resume'])}
+function! s:FunctionKey(key) abort
+  " Mantener Tig en su pestaña al abrir una herramienta en la de origen.
+  if exists('b:mini_git_origin')
+    if !win_gotoid(b:mini_git_origin) | tabnew | endif
+    if a:key ==# 'F5' | return | endif
+  endif
+  call s:actions[a:key]()
+endfunction
+" Algunos terminales identifican Mayús+F12 como F24.
+if &term =~# '^\%(screen\|tmux\)'
+  execute "set <F24>=\<Esc>[24;2~"
+endif
+let s:actions.F24 = s:actions['S-F12']
+for s:key in keys(s:actions)
+  let s:lhs = '<' . s:key . '> '
+  let s:rhs = ":call <SID>FunctionKey('" . s:key . "')<CR>"
+  execute 'nnoremap <silent> ' . s:lhs . s:rhs
+  execute 'inoremap <silent> ' . s:lhs . '<Esc>' . s:rhs
+  execute 'tnoremap <silent> ' . s:lhs . '<C-W>' . s:rhs
 endfor
+unlet s:key s:lhs s:rhs
 nmap <Space>b <F2>
 nmap <Space>p <F3>
 nmap <Space>g <F5>
