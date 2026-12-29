@@ -1,4 +1,4 @@
-" miniVim 0.6.2 · Vim 8.2+ para terminal
+" miniVim 0.7.0 · Vim 8.2+ para terminal
 set nocompatible
 scriptencoding utf-8
 let &runtimepath = escape($VIMRUNTIME, ', ')
@@ -50,6 +50,10 @@ if &t_Co >= 256
 endif
 set statusline=\ %<%f\ %m%r%=%y\ \ %l:%c
 function! MiniBar() abort
+  if exists('t:mini_zoom')
+    let hint = &buftype ==# 'terminal' ? 'Ctrl-W z' : 'Espacio z'
+    return '%#TabLineSel# ZOOM %#TabLineFill# %t%m%=%#TabLine# F11 / ' . hint . ' '
+  endif
   let label = s:Label()
   if s:mode ==# 'compacto' || &columns < 70
     let title = &columns < 46 ? (s:choice ==# 'auto' ? 'A/' : '') . toupper(s:mode[0]) : label
@@ -68,7 +72,7 @@ function! MiniBar() abort
     let bar .= (t == tabpagenr() ? '%#TabLineSel#' : '%#TabLine#') . '%' . t . 'T '
           \ . substitute(strcharpart(name, 0, 23), '%', '%%', 'g') . (getbufvar(b, '&modified') ? ' + ' : ' ') . '%T'
   endfor
-  return bar . '%#TabLineFill#%=' . (&columns >= 110 ? ' F2 Árbol  F3 Abrir  F4 Terminal  F5 Git  ' : '') . 'F9 Ayuda  F10 Salir  F12 Codex '
+  return bar . '%#TabLineFill#%=' . (&columns >= 125 ? ' F2 Árbol  F3 Abrir  F4 Terminal  F5 Git  ' : '') . 'F9 Ayuda  F10 Salir  F11 Zoom  F12 Codex '
 endfunction
 set tabline=%!MiniBar()
 " La preferencia es común a toda la sesión. Cada pestaña conserva su editor.
@@ -114,7 +118,44 @@ function! s:Back() abort
   endif
   setlocal winfixwidth< winfixheight< statusline< number<
 endfunction
+" Una vista temporal del mismo búfer conserva las divisiones y los procesos.
+function! s:Unzoom() abort
+  if !exists('t:mini_zoom') | return | endif
+  let origin = t:mini_zoom
+  unlet t:mini_zoom
+  if winnr('$') != 1 || !win_id2tabwin(origin)[0] | return | endif
+  let buf = bufnr('%')
+  let view = winsaveview()
+  tabclose
+  if win_gotoid(origin) && bufnr('%') == buf && &buftype !=# 'terminal'
+    call winrestview(view)
+  endif
+  redrawtabline
+endfunction
+function! s:Zoom() abort
+  if exists('t:mini_zoom')
+    call s:Unzoom()
+  elseif winnr('$') > 1
+    let origin = win_getid()
+    let tree = filter(copy(w:), 'v:key =~# "^netrw"')
+    -tab split
+    let t:mini_zoom = origin
+    call extend(w:, tree)
+    if &ft ==# 'netrw' && maparg('<CR>', 'n') ==# '<Plug>NetrwLocalBrowseCheck'
+      nmap <silent><buffer> <CR> :call <SID>Unzoom()<CR><Plug>NetrwLocalBrowseCheck
+    endif
+    redrawtabline
+  else
+    echo 'El panel ya ocupa toda la pantalla'
+  endif
+  if &buftype ==# 'terminal' && term_getstatus(bufnr('%')) =~# 'normal'
+    normal! i
+  endif
+endfunction
+nnoremap <silent> <Space>z :call <SID>Zoom()<CR>
+tnoremap <silent> <C-W>z <C-W>:call <SID>Zoom()<CR>
 function! s:Dismiss() abort
+  call s:Unzoom()
   if winnr('$') == 1
     call s:Back()
   else
@@ -183,6 +224,7 @@ function! s:Fit() abort
   let s:busy = 1
   try
     let s:mode = s:Detect()
+    if exists('t:mini_zoom') | return | endif
     let g:netrw_chgwin = s:mode ==# 'compacto' ? 0 : 2
     let g:netrw_browse_split = s:mode ==# 'compacto' ? 0 : 4
     let key = [s:mode, &lines, &columns]
@@ -253,6 +295,7 @@ function! s:Mode(name) abort
     return
   endif
   let s:choice = a:name
+  call s:Unzoom()
   call s:Fit()
 endfunction
 function! s:Modes(lead, line, pos) abort
@@ -283,6 +326,7 @@ augroup miniVim
 augroup END
 let s:jobs = {'shell': -1, 'codex': -1, 'resume': -1}
 function! s:Cleanup(b, timer) abort
+  if bufnr('%') == a:b | call s:Unzoom() | endif
   " Evitar que exit o /quit cierre la última ventana de la pestaña.
   for id in win_findbuf(a:b)
     call win_execute(id, 'call ' . expand('<SID>') . 'Dismiss()')
@@ -299,6 +343,7 @@ function! s:Exited(kind, job, status) abort
   endif
 endfunction
 function! s:Panel(kind) abort
+  call s:Unzoom()
   let is_codex = a:kind !=# 'shell'
   let b = s:jobs[a:kind]
   let win = b > 0 ? bufwinid(b) : -1
@@ -481,13 +526,13 @@ function! s:Help() abort
   let b:mini_help = 1
   setlocal buftype=nofile bufhidden=wipe noswapfile nonumber nobuflisted wrap linebreak
   call setline(1, [
-    \ ' miniVim  0.6.2  |    q para volver',
+    \ ' miniVim  0.7.0  |    q para volver',
     \ ' Espacio m rotar    Espacio 1/2/3 fijar    Espacio a auto    :Modo consultar',
     \ ' i escribir    Esc modo normal     :w guardar     F10 o Espacio q salir',
     \ ' F2 árbol      Intro abrir         % crear     d carpeta     R renombrar',
     \ ' F3 archivo    F8 buscar texto     Intro ir al resultado     q cerrar lista',
     \ ' F4 terminal   F4 ocultar/mostrar  Ctrl-W w cambiar panel     exit terminar',
-    \ ' F2 a F10 también funcionan en la terminal, en Codex y en Tig',
+    \ ' F11 o Espacio z    Maximizar/restaurar    Ctrl-W z en terminal y Codex',
     \ ' Espacio y    Ratón: selección del terminal / navegación en Vim',
     \ ' F12 o Espacio c    Codex    F12 ocultar y volver    /quit salir',
     \ ' Mayús+F12 o Espacio r    Historial de todos los proyectos    :CodexResume',
@@ -509,13 +554,17 @@ let s:actions = {
       \ 'F4': function('s:Panel', ['shell']), 'F5': function('s:Git'),
       \ 'F6': function('s:Split', [1]), 'F7': function('s:Split', [0]),
       \ 'F8': function('s:Search', [0]), 'F9': function('s:Help'),
-      \ 'F10': function('s:Quit'), 'F12': function('s:Panel', ['codex']),
+      \ 'F10': function('s:Quit'), 'F11': function('s:Zoom'),
+      \ 'F12': function('s:Panel', ['codex']),
       \ 'S-F12': function('s:Panel', ['resume'])}
 function! s:FunctionKey(key) abort
   " Mantener Tig en su pestaña al abrir una herramienta en la de origen.
-  if a:key !=# 'F10' && exists('b:mini_git_origin')
-    if !win_gotoid(b:mini_git_origin) | tabnew | endif
-    if a:key ==# 'F5' | return | endif
+  if a:key !=# 'F10' && a:key !=# 'F11'
+    call s:Unzoom()
+    if exists('b:mini_git_origin')
+      if !win_gotoid(b:mini_git_origin) | tabnew | endif
+      if a:key ==# 'F5' | return | endif
+    endif
   endif
   call s:actions[a:key]()
 endfunction
@@ -539,5 +588,5 @@ nmap <Space>f <F8>
 nmap <Space>h <F9>
 nnoremap <Space>s :write<CR>
 nnoremap <Space>t :tabnew<CR>
-nnoremap <C-p> :call <SID>Search(1)<CR>
+nmap <C-p> <F3>
 nnoremap <silent> <Esc><Esc> :nohlsearch<CR>

@@ -17,7 +17,8 @@ SHIFT_F12 = b'\x1b[24;2~'
 RESUME = 'resume --all --include-non-interactive'
 BASE = Path(__file__).resolve().parents[1]
 F = {2:b'\x1bOQ', 3:b'\x1bOR', 4:b'\x1bOS', 5:b'\x1b[15~', 6:b'\x1b[17~',
-     7:b'\x1b[18~', 8:b'\x1b[19~', 9:b'\x1b[20~', 10:b'\x1b[21~', 12:b'\x1b[24~'}
+     7:b'\x1b[18~', 8:b'\x1b[19~', 9:b'\x1b[20~', 10:b'\x1b[21~',
+     11:b'\x1b[23~', 12:b'\x1b[24~'}
 
 
 def send(keys, delay=0.11):
@@ -72,6 +73,18 @@ def check_launcher(exe):
         print('OK · Detección de la extensión y prioridad de la CLI independiente')
 
 
+def check_zoom(terminal=False):
+    prefix = b'\x17' if terminal else b''
+    send(prefix + b":let g:before = [win_getid(), winlayout(), winrestcmd(), tabpagenr('$')]\r")
+    send(F[11], 0.25)
+    check("[winnr('$'), winwidth(0) == &columns, exists('t:mini_zoom')]", [1, 1, 1], terminal)
+    if terminal:
+        check("term_getsize(bufnr('%')) == [winheight(0), &columns]", 1, True)
+        send(b'\x17N')
+    send(' z', 0.25)
+    check("[win_getid(), winlayout(), winrestcmd(), tabpagenr('$')] == g:before", 1, terminal)
+
+
 with tempfile.TemporaryDirectory() as tmp:
     home = Path(tmp)
     project = home / 'Proyecto de audio'
@@ -115,6 +128,11 @@ with tempfile.TemporaryDirectory() as tmp:
             send(F[4], 0.3)
             check('&mouse', '', True)
             send('echo ' + mode)
+            if mode != 'compacto':
+                check_zoom(True)
+            else:
+                send(F[11])
+                check("tabpagenr('$')", 1, True)
             send(F[2], 0.25)
             check("[&ft, winnr('$'), len(term_list()), &mouse]", ['netrw', windows, 1, ''])
             send(F[2])
@@ -165,8 +183,10 @@ with tempfile.TemporaryDirectory() as tmp:
         check("winnr('$')", 2)
         send(':1wincmd w\r')
         check('&ft', 'netrw')
+        send(' z')
+        check("[&ft, winnr('$')]", ['netrw', 1])
         send('/guía\r\r', 0.3)
-        check("expand('%:t')", 'guía.md')
+        check("[expand('%:t'), winnr('$'), tabpagenr('$')]", ['guía.md', 2, 1])
         send(F[3] + b'voz\r', 0.25)
         check("[expand('%:t'), &ft]", ['voz prueba.py','python'])
         send('Go# nueva línea\x1b', 0.2)
@@ -177,12 +197,19 @@ with tempfile.TemporaryDirectory() as tmp:
         check("winnr('$')", 3)
         send(F[7])
         check("winnr('$')", 4)
+        check_zoom()
+        send(' z')
+        send('Go# zoom\x1b', 0.2)
+        send(F[11])
+        check("[winnr('$'), getline('.'), &modified]", [4, '# zoom', 1])
+        send('u')
         send(':close\r:close\r')
         send(F[8]+b'hola\r', 0.25)
         check("[&ft, len(getqflist())]", ['qf',2])
         send('q')
         send(F[9])
         check("getline(1) =~ 'miniVim'", 1)
+        check_zoom()
         send('q')
         send(':Recordar\r:Reabrir\r')
         check("tabpagenr('$') >= 2", 1)
@@ -220,8 +247,9 @@ with tempfile.TemporaryDirectory() as tmp:
         send(F[12])
         check("len(term_list())", 2)
         send(':Codex\r', 0.25)
+        send(F[11])
         send('/quit\r', 0.3)
-        check("len(term_list())", 1)
+        check("[len(term_list()), exists('t:mini_zoom'), &buftype]", [1, 0, ''])
         starts = (home / 'start.log').read_text().splitlines()
         assert len(starts) == 1 and starts[0].split(' ', 1)[1] == str(project), starts
         job = starts[0].split()[0]
@@ -230,6 +258,7 @@ with tempfile.TemporaryDirectory() as tmp:
         # Mayús+F12 abre el selector sin enviar texto al chat actual.
         send(F[12], 0.25)
         send('borrador')
+        check_zoom(True)
         send(F[10])
         send('\r')  # Cancelar por defecto sin enviar nada a Codex.
         send(SHIFT_F12, 0.3)
@@ -358,7 +387,11 @@ with tempfile.TemporaryDirectory() as tmp:
         resize(80, 41)
         send(' r', 0.25)
         check("[get(b:, 'mini_resume', 0), winnr('$')]", [1, 2], True)
+        send(b'\x17z')
         resize(65, 34)
+        check("[winnr('$'), winwidth(0), exists('t:mini_zoom')]", [1, 65, 1], True)
+        send(b'\x17z')
+        check("[winnr('$'), get(b:, 'mini_resume', 0), exists('t:mini_zoom')]", [1, 1, 0], True)
         send(b'\x17N')
         send(' r', 0.25)
         check("[getline('$'), &modified, winnr('$')]", ['BORRADOR', 1, 1])

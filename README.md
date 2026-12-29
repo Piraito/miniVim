@@ -95,6 +95,7 @@ Pulsa `i` para escribir y `Esc` para volver al modo normal. Confirma los comando
 | F8 o Espacio f | Buscar texto literal sin distinguir mayúsculas. |
 | F9 o Espacio h | Mostrar la ayuda rápida. Pulsa `q` para cerrarla. |
 | F10 o Espacio q | Salir de miniVim, incluidas todas las pestañas y terminales integradas. |
+| F11 o Espacio z | Maximizar el panel activo o recuperar la distribución anterior. |
 | F12 o Espacio c | Abrir u ocultar Codex CLI. |
 | Mayús+F12 o Espacio r | Retomar una conversación de Codex. |
 | Ctrl+W y luego w | Pasar al panel siguiente, también desde la consola. |
@@ -124,7 +125,7 @@ Al salir se cierran los procesos integrados. Si prefieres dejarlos en marcha en 
 
 ### Cambiar de panel sin usar el ratón
 
-Las teclas **F2 a F10**, **F12** y **Mayús+F12** funcionan también mientras escribes en Bash, Codex o Tig. miniVim recibe esas teclas antes que el programa del panel. Los atajos con Espacio siguen reservados para el modo normal de Vim.
+Las teclas de **F2 a F12** y **Mayús+F12** funcionan también mientras escribes en Bash, Codex o Tig. miniVim recibe esas teclas antes que el programa del panel. Los atajos con Espacio siguen reservados para el modo normal de Vim.
 
 Pulsa **F2** desde la consola para mostrar u ocultar el árbol. Si estabas escribiendo un comando, se conserva la línea sin ejecutarla.
 
@@ -132,9 +133,26 @@ Pulsa **F2** desde la consola para mostrar u ocultar el árbol. Si estabas escri
 - En compacto e intermedio, el árbol sustituye a la consola. Pulsa **F4** para recuperarla. Si estabas en Codex, vuelve con **F12** o **Mayús+F12** según el panel.
 - Desde Tig, **F5** vuelve al panel de origen y conserva la pestaña de Git. Las demás teclas de función actúan en la pestaña de origen. Pulsa **q** dentro de Tig para terminarlo.
 
+### Maximizar un panel
+
+Pulsa **F11** para que el panel activo ocupe toda la zona de trabajo. Aparecerá **ZOOM** en la barra superior. Repite el atajo para volver a la distribución anterior. Si el panel ya ocupa toda la pantalla, se queda como está.
+
+- En modo normal puedes usar **Espacio z**.
+- Mientras escribes en Bash o Codex, pulsa **Ctrl+W** y después **z**. Es útil en el móvil o cuando la aplicación de terminal reserva F11.
+
+El zoom usa una pestaña temporal con el mismo contenido y el mismo proceso. Puedes seguir escribiendo y volver sin perder el borrador. Si la pantalla cambia de tamaño, al volver se aplica el modo de visualización correspondiente.
+
 ### Seleccionar y copiar texto
 
 Por defecto, miniVim deja el ratón en manos de tu terminal local en toda la pantalla, incluidos el árbol, la consola de **F4** y Codex. Arrastra para seleccionar texto visible y usa la opción **Copiar** de la aplicación de terminal. En Terminal de macOS pulsa **⌘ C**. En el móvil usa la selección de texto de tu cliente SSH si está disponible.
+
+Para evitar que se mezclen columnas de varios paneles, maximiza el que quieras copiar o haz una selección rectangular. Mantén pulsadas las teclas indicadas mientras arrastras con el botón izquierdo.
+
+| Terminal | Selección rectangular |
+|---|---|
+| Konsole de KDE | Ctrl + Alt |
+| GNOME Terminal | Ctrl |
+| Terminal de macOS | Opción (⌥) |
 
 Si quieres usar el ratón para cambiar de panel o mover el cursor, pulsa **Espacio y** en modo normal. El arrastre pasa a Vim. Repite **Espacio y** para volver a la selección local. En el árbol, usa **Intro** para abrir el archivo bajo el cursor. Los atajos de ratón propios de netrw están desactivados en ambos modos.
 
