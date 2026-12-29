@@ -1,4 +1,4 @@
-" miniVim 0.7.2 · Vim 8.2+ para terminal
+" miniVim 0.7.3 · Vim 8.2+ para terminal
 set nocompatible
 scriptencoding utf-8
 let &runtimepath = escape($VIMRUNTIME, ', ')
@@ -530,22 +530,32 @@ function! s:Help() abort
   let b:mini_help = 1
   setlocal buftype=nofile bufhidden=wipe noswapfile nonumber nobuflisted wrap linebreak
   call setline(1, [
-    \ ' miniVim  0.7.2  |    q para volver',
-    \ ' Espacio m rotar    Espacio 1/2/3 fijar    Espacio a auto    :Modo consultar',
-    \ ' i escribir    Esc modo normal     :w guardar     F10 o Espacio q salir',
-    \ ' F2 árbol      Intro abrir         % crear     d carpeta     R renombrar',
-    \ ' F3 archivo    F8 buscar texto     Intro ir al resultado     q cerrar lista',
-    \ ' F4 terminal   F4 ocultar/mostrar  Ctrl-W w cambiar panel     exit terminar',
-    \ ' Ctrl+W z           Maximizar o restaurar cualquier panel',
-    \ ' Espacio y    Ratón: selección del terminal / navegación en Vim',
-    \ ' F12 o Espacio c    Codex    F12 ocultar y volver    /quit salir',
-    \ ' Mayús+F12 o Espacio r    Historial de todos los proyectos    :CodexResume',
-    \ ' F5 alternar Tig    u preparar/retirar    C commit    q salir de Tig',
-    \ ' F6 y F7 columnas/filas o pestaña en compacto    Ctrl-W w cambiar panel',
-    \ ' Espacio t pestaña nueva    gt siguiente    gT anterior    :tabedit archivo',
-    \ ' Espacio s guardar    Espacio p archivo    Espacio f buscar    Espacio g Git',
-    \ ' :Recordar guarda la lista de archivos     :Reabrir recupera en pestañas',
-    \ ' :ls ver archivos    :b N ir al número N    :bn siguiente    :bp anterior'])
+    \ ' miniVim 0.7.3    F9 o Espacio h ayuda    q o F9 volver',
+    \ ' Ctrl+W z  Maximizar o restaurar cualquier panel',
+    \ '            También F11 o, en modo normal, Espacio z',
+    \ ' Ctrl+W w  Siguiente panel    Ctrl+W h/j/k/l  Moverse',
+    \ ' F10 o Espacio q  Salir de miniVim',
+    \ ' F2 o Espacio b  Árbol    Intro abrir    % crear archivo',
+    \ '                 d crear carpeta    R renombrar',
+    \ ' F3, Ctrl+P o Espacio p  Buscar archivo',
+    \ ' F8 o Espacio f  Buscar texto    Intro abrir    q cerrar lista',
+    \ ' Esc Esc  Quitar el resaltado de búsqueda en modo normal',
+    \ ' F4  Mostrar u ocultar terminal    exit terminar',
+    \ ' F12 o Espacio c  Mostrar u ocultar Codex    /quit salir',
+    \ ' Mayús+F12 o Espacio r  Historial de Codex    :CodexResume',
+    \ ' F5 o Espacio g  Alternar Tig    u preparar/retirar',
+    \ '                 C crear commit    q salir de Tig',
+    \ ' F6 / F7  Columnas / filas    En compacto, otra pestaña',
+    \ ' i escribir    Esc modo normal    Espacio s o :w guardar',
+    \ ' Los atajos con Espacio se usan en modo normal.',
+    \ ' En la terminal, Ctrl+W N para navegar, i para escribir.',
+    \ ' Espacio y  Alternar selección local y ratón de Vim',
+    \ ' Espacio m  Rotar modos    Espacio 1/2/3  Fijar modo',
+    \ ' Espacio a  Modo automático    :Modo consultar',
+    \ ' Espacio t  Nueva pestaña    gt siguiente    gT anterior',
+    \ ' :tabedit archivo  Abrir en otra pestaña',
+    \ ' :Recordar guardar lista    :Reabrir recuperar en pestañas',
+    \ ' :ls listar    :b N ir al N    :bn siguiente    :bp anterior'])
   setlocal nomodifiable
   nnoremap <buffer> q :call <SID>Dismiss()<CR>
   nnoremap <buffer> <F9> :call <SID>Dismiss()<CR>

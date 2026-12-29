@@ -93,7 +93,8 @@ Pulsa `i` para escribir y `Esc` para volver al modo normal. Confirma los comando
 | F5 o Espacio g | Alternar entre la pestaña de Tig y el panel de origen. |
 | F6 / F7 | Dividir en columnas o filas. En compacto se abre otra pestaña. |
 | F8 o Espacio f | Buscar texto literal sin distinguir mayúsculas. |
-| F9 o Espacio h | Mostrar la ayuda rápida. Pulsa `q` para cerrarla. |
+| Esc Esc | En modo normal, pulsa Esc dos veces para quitar el resaltado de la búsqueda de Vim. Puedes repetirla con `n` o `N`. |
+| F9 o Espacio h | Mostrar la ayuda rápida. Pulsa `q` o F9 para cerrarla. |
 | F10 o Espacio q | Salir de miniVim, incluidas todas las pestañas y terminales integradas. |
 | Ctrl+W z | Maximizar el panel activo o recuperar la distribución anterior. |
 | F12 o Espacio c | Abrir u ocultar Codex CLI. |
@@ -176,7 +177,18 @@ Con la copia de `~/.vscode-server/extensions/openai.chatgpt-*/bin/linux-*/codex`
 
 Pulsa **Mayús+F12** o ejecuta `:CodexResume` para abrir el historial de todos los proyectos. En el móvil, desde el editor en modo normal, pulsa **Espacio** y después **r** minúscula. Elige un chat y confirma con Intro.
 
-Al abrir el selector, miniVim ejecuta `codex resume --all --include-non-interactive`. Así se incluyen sesiones de otros directorios y sesiones no interactivas. También puedes retomar conversaciones de VS Code si la extensión y la CLI comparten el historial local. Si Codex te pregunta en qué directorio continuar, comprueba el proyecto antes de elegir.
+Al abrir el selector, miniVim ejecuta `codex resume --all --include-non-interactive`. Así se incluyen sesiones de otros directorios y sesiones no interactivas. También puedes retomar conversaciones de VS Code si la extensión y la CLI comparten el historial local.
+
+Si aparece **Working directory · resume**, revisa las rutas que muestra Codex. **Session** es el último directorio de trabajo registrado en la conversación. **Current** es el directorio desde el que se ha lanzado el selector, normalmente la raíz del proyecto abierto en miniVim.
+
+| Opción de Codex | Dónde continuar |
+| --- | --- |
+| 1. Use session directory | En la carpeta de la conversación, solo esta vez. |
+| 2. Use current directory | En la carpeta actual, solo esta vez. |
+| 3. Always use session directory | Usar siempre la última carpeta registrada en cada conversación. |
+| 4. Always use current directory | Usar siempre la carpeta desde la que se retoma la conversación. |
+
+Si alternas entre proyectos y quieres que cada chat siga en su propia carpeta, elige **3**. La elección afecta al directorio de trabajo de Codex. El árbol de miniVim sigue mostrando el proyecto que abriste.
 
 El proceso de **F12** permanece independiente, con su borrador intacto. Cada atajo muestra u oculta su propio proceso. Para elegir otro chat dentro de la sesión retomada, usa `/resume` en Codex. Para cerrarla, usa `/quit`.
 
