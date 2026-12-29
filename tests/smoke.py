@@ -13,6 +13,7 @@ import time
 import signal
 
 SHIFT_F12 = b'\x1b[24;2~'
+RESUME = 'resume --all --include-non-interactive'
 BASE = Path(__file__).resolve().parents[1]
 F = {2:b'\x1bOQ', 3:b'\x1bOR', 4:b'\x1bOS', 5:b'\x1b[15~', 6:b'\x1b[17~',
      7:b'\x1b[18~', 8:b'\x1b[19~', 9:b'\x1b[20~', 12:b'\x1b[24~'}
@@ -202,7 +203,7 @@ with tempfile.TemporaryDirectory() as tmp:
         starts = (home / 'start.log').read_text().splitlines()
         assert len(starts) == 3 and all(s.endswith(' ' + str(project)) for s in starts)
         chat, picker = [s.split()[0] for s in starts[-2:]]
-        assert (home/'args.log').read_text().splitlines() == ['0:', '0:', '1:resume']
+        assert (home/'args.log').read_text().splitlines() == ['0:', '0:', f'3:{RESUME}']
         assert (home/'input.log').read_text().splitlines()[-3:] == [
             picker+' selector', picker+' retomado', chat+' borrador intacto']
         print('OK · Mayús+F12, Espacio r y :CodexResume conservan ambos procesos')
@@ -320,7 +321,7 @@ with tempfile.TemporaryDirectory() as tmp:
         send('/quit\r', 0.35)
         check("[getline('$'), &modified, len(term_list())]", ['BORRADOR', 1, 0])
         assert (home/'args.log').read_text().splitlines() == [
-            '0:', '0:', '1:resume', '0:', '1:resume']
+            '0:', '0:', f'3:{RESUME}', '0:', f'3:{RESUME}']
         # Desde los dos paneles de Codex, F2 no se envía al proceso.
         send(':let $MINIVIM_CODEX_NO_DAEMON = "1"\r')
         for key in (F[12], SHIFT_F12):
@@ -335,7 +336,7 @@ with tempfile.TemporaryDirectory() as tmp:
             check("[getline('$'), &modified, len(term_list())]", ['BORRADOR', 1, 0])
             assert (home/'input.log').read_text().splitlines()[-1].endswith(' texto pendiente')
         assert (home/'args.log').read_text().splitlines()[-2:] == [
-            '1:--no-daemon', '2:--no-daemon resume']
+            '1:--no-daemon', f'4:--no-daemon {RESUME}']
         assert (project / 'guía.md').read_text() == 'hola\n'
         send(':write\r')
         send(F[2])

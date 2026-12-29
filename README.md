@@ -134,13 +134,15 @@ Si tu ejecutable de Codex indica que necesita `--no-daemon` y has comprobado que
 MINIVIM_CODEX_NO_DAEMON=1 minivim .
 ```
 
-En esa sesión **F12** ejecuta `codex --no-daemon` y **Mayús+F12** ejecuta `codex --no-daemon resume`. Los atajos con Espacio usan los mismos comandos. Por defecto miniVim deja que la CLI elija cómo arrancar.
+En esa sesión miniVim añade `--no-daemon` tanto al abrir Codex como al retomar una conversación. Por defecto deja que la CLI elija cómo arrancar.
 
 ### Retomar una conversación
 
-Pulsa **Mayús+F12** o ejecuta `:CodexResume` para abrir el selector de conversaciones del proyecto. En el móvil, desde el editor en modo normal, pulsa **Espacio** y después **r** minúscula. Elige un chat y confirma con Intro.
+Pulsa **Mayús+F12** o ejecuta `:CodexResume` para abrir el historial de todos los proyectos. En el móvil, desde el editor en modo normal, pulsa **Espacio** y después **r** minúscula. Elige un chat y confirma con Intro.
 
-La primera vez, miniVim ejecuta `codex resume` en la raíz del proyecto. El proceso de **F12** permanece independiente, con su borrador intacto. Cada atajo muestra u oculta su propio proceso. Para elegir otro chat dentro de la sesión retomada, usa `/resume` en Codex. Para cerrarla, usa `/quit`.
+Al abrir el selector, miniVim ejecuta `codex resume --all --include-non-interactive`. Así se incluyen sesiones de otros directorios y sesiones no interactivas. También puedes retomar conversaciones de VS Code si la extensión y la CLI comparten el historial local. Si Codex te pregunta en qué directorio continuar, comprueba el proyecto antes de elegir.
+
+El proceso de **F12** permanece independiente, con su borrador intacto. Cada atajo muestra u oculta su propio proceso. Para elegir otro chat dentro de la sesión retomada, usa `/resume` en Codex. Para cerrarla, usa `/quit`.
 
 Si ya estás escribiendo en la terminal, pulsa **Ctrl+W** y después **N** mayúscula para pasar al modo normal de terminal antes de usar **Espacio r**. Así puedes escribir espacios y letras en el chat sin activar atajos. Si el teclado o el emulador interceptan Mayús+F12, utiliza la secuencia con Espacio.
 

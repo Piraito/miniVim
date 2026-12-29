@@ -1,4 +1,4 @@
-" miniVim 0.5.0 · Vim 8.2+ para terminal
+" miniVim 0.5.1 · Vim 8.2+ para terminal
 set nocompatible
 scriptencoding utf-8
 let &runtimepath = escape($VIMRUNTIME, ', ')
@@ -326,7 +326,9 @@ function! s:Panel(kind) abort
     if is_codex && $MINIVIM_CODEX_NO_DAEMON ==# '1'
       call add(cmd, '--no-daemon')
     endif
-    if a:kind ==# 'resume' | call add(cmd, 'resume') | endif
+    if a:kind ==# 'resume'
+      call extend(cmd, ['resume', '--all', '--include-non-interactive'])
+    endif
     let b = term_start(cmd, {'curwin':1, 'cwd':s:root, 'exit_cb':function('s:Exited', [a:kind])})
     if b <= 0
       close
@@ -433,7 +435,7 @@ function! s:Help() abort
   let b:mini_help = 1
   setlocal buftype=nofile bufhidden=wipe noswapfile nonumber nobuflisted wrap linebreak
   call setline(1, [
-    \ ' miniVim  0.5    |    q para volver',
+    \ ' miniVim  0.5.1  |    q para volver',
     \ ' Espacio m rotar    Espacio 1/2/3 fijar    Espacio a auto    :Modo consultar',
     \ ' i escribir    Esc modo normal     :w guardar     :qa salir',
     \ ' F2 árbol      Intro abrir         % crear     d carpeta     R renombrar',
@@ -441,7 +443,7 @@ function! s:Help() abort
     \ ' F4 terminal   F4 ocultar/mostrar  Ctrl-W w cambiar panel     exit terminar',
     \ ' F2 a F9 también funcionan en la terminal, en Codex y en Tig',
     \ ' F12 o Espacio c    Codex    F12 ocultar y volver    /quit salir',
-    \ ' Mayús+F12 o Espacio r    Retomar un chat de Codex    :CodexResume',
+    \ ' Mayús+F12 o Espacio r    Historial de todos los proyectos    :CodexResume',
     \ ' F5 alternar Tig    u preparar/retirar    C commit    q salir de Tig',
     \ ' F6 y F7 columnas/filas o pestaña en compacto    Ctrl-W w cambiar panel',
     \ ' Espacio t pestaña nueva    gt siguiente    gT anterior    :tabedit archivo',
