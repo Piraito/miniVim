@@ -98,13 +98,14 @@ Pulsa `i` para escribir y `Esc` para volver al modo normal. Confirma los comando
 | F12 o Espacio c | Abrir u ocultar Codex CLI. |
 | Mayús+F12 o Espacio r | Retomar una conversación de Codex. |
 | Ctrl+W y luego w | Pasar al panel siguiente, también desde la consola. |
+| Espacio y | Alternar entre la selección del terminal local y el control del ratón por Vim. |
 | Espacio t | Crear una pestaña. Usa `gt` y `gT` para avanzar y retroceder. |
 | Espacio s o `:w` | Guardar el archivo. Para uno nuevo usa `:w nombre.py`. |
 | `:ls`, `:bn`, `:bp` | Listar y recorrer los archivos abiertos. |
 | `:Recordar` / `:Reabrir` | Guardar la lista de archivos del proyecto o recuperarlos en pestañas. |
 | `:q` / `:qa` | Cerrar el panel actual o salir del editor. |
 
-- **Árbol de archivos.** Intro abre, `%` crea un archivo, `d` crea una carpeta, `R` renombra y `t` abre en una pestaña. Puedes cambiar de panel con el ratón.
+- **Árbol de archivos.** Intro abre, `%` crea un archivo, `d` crea una carpeta, `R` renombra y `t` abre en una pestaña. El clic derecho ya no activa el borrado. Para borrar deliberadamente, usa `D` y revisa la confirmación.
 - **Búsqueda.** Intro abre una coincidencia y `q` cierra la lista. Un resultado único se abre directamente. Las búsquedas respetan las exclusiones habituales de ripgrep, incluyen archivos ocultos y omiten `.git`, `.venv`, `node_modules` y `__pycache__`. Se muestran hasta 300 resultados.
 - **Git.** En la vista de estado de Tig, selecciona un archivo y pulsa Intro para ver las diferencias. Usa `u` para preparar o retirar cambios, `C` mayúscula para iniciar un commit y `q` para volver.
 - **Edición.** En modo de inserción, Ctrl+N o Ctrl+P completan palabras. Los atajos con Espacio se usan en modo normal. Algunos emuladores de terminal reservan teclas de función.
@@ -130,6 +131,14 @@ Pulsa **F2** desde la consola para mostrar u ocultar el árbol. Si estabas escri
 - En modo completo, **Ctrl+W** y después **j** baja a la consola si la tienes debajo. Usa **h**, **j**, **k** y **l** después de **Ctrl+W** para moverte a la izquierda, abajo, arriba y a la derecha.
 - En compacto e intermedio, el árbol sustituye a la consola. Pulsa **F4** para recuperarla. Si estabas en Codex, vuelve con **F12** o **Mayús+F12** según el panel.
 - Desde Tig, **F5** vuelve al panel de origen y conserva la pestaña de Git. Las demás teclas de función actúan en la pestaña de origen. Pulsa **q** dentro de Tig para terminarlo.
+
+### Seleccionar y copiar texto
+
+Por defecto, miniVim deja el ratón en manos de tu terminal local en toda la pantalla, incluidos el árbol, la consola de **F4** y Codex. Arrastra para seleccionar texto visible y usa la opción **Copiar** de la aplicación de terminal. En Terminal de macOS pulsa **⌘ C**. En el móvil usa la selección de texto de tu cliente SSH si está disponible.
+
+Si quieres usar el ratón para cambiar de panel o mover el cursor, pulsa **Espacio y** en modo normal. El arrastre pasa a Vim. Repite **Espacio y** para volver a la selección local. En el árbol, usa **Intro** para abrir el archivo bajo el cursor. Los atajos de ratón propios de netrw están desactivados en ambos modos.
+
+Para ver líneas anteriores de la consola, pulsa **Ctrl+W** y después **N** mayúscula. Desplázate con **Ctrl+U** y **Ctrl+D** y pulsa **i** para seguir escribiendo. La selección local solo abarca lo que muestra la pantalla. La tecla **y** sigue copiando en Vim.
 
 ## Codex CLI opcional
 

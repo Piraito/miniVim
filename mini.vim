@@ -1,9 +1,9 @@
-" miniVim 0.6.1 · Vim 8.2+ para terminal
+" miniVim 0.6.2 · Vim 8.2+ para terminal
 set nocompatible
 scriptencoding utf-8
 let &runtimepath = escape($VIMRUNTIME, ', ')
 let &packpath = &runtimepath
-set nomodeline noexrc hidden mouse=a backspace=indent,eol,start
+set nomodeline noexrc hidden mouse= backspace=indent,eol,start
 set number nowrap splitright splitbelow laststatus=2 showtabline=2
 set wildmenu ignorecase smartcase incsearch hlsearch shortmess+=I
 set autoindent expandtab shiftwidth=4 softtabstop=4 tabstop=4
@@ -15,6 +15,8 @@ let s:state = expand('~/.local/state/minivim')
 call mkdir(s:state . '/swap', 'p', 0700)
 let &directory = escape(s:state . '/swap//', ', ')
 let s:session = s:state . '/' . sha256(s:root) . '.json'
+" Desactivar también el borrado con clic derecho al activar el ratón de Vim.
+let g:netrw_mousemaps = 0
 let g:netrw_banner = 0
 let g:netrw_liststyle = 3
 let g:netrw_winsize = 26
@@ -265,6 +267,11 @@ nnoremap <silent> <Space>a :Modo auto<CR>
 nnoremap <silent> <Space>1 :Modo compacto<CR>
 nnoremap <silent> <Space>2 :Modo intermedio<CR>
 nnoremap <silent> <Space>3 :Modo completo<CR>
+function! s:ToggleMouse() abort
+  let &mouse = empty(&mouse) ? 'a' : ''
+  echo empty(&mouse) ? 'Ratón: selección del terminal' : 'Ratón: navegación en Vim'
+endfunction
+nnoremap <silent> <Space>y :call <SID>ToggleMouse()<CR>
 augroup miniVim
   autocmd!
   autocmd VimEnter,VimResized * call <SID>Fit()
@@ -474,13 +481,14 @@ function! s:Help() abort
   let b:mini_help = 1
   setlocal buftype=nofile bufhidden=wipe noswapfile nonumber nobuflisted wrap linebreak
   call setline(1, [
-    \ ' miniVim  0.6.1  |    q para volver',
+    \ ' miniVim  0.6.2  |    q para volver',
     \ ' Espacio m rotar    Espacio 1/2/3 fijar    Espacio a auto    :Modo consultar',
     \ ' i escribir    Esc modo normal     :w guardar     F10 o Espacio q salir',
     \ ' F2 árbol      Intro abrir         % crear     d carpeta     R renombrar',
     \ ' F3 archivo    F8 buscar texto     Intro ir al resultado     q cerrar lista',
     \ ' F4 terminal   F4 ocultar/mostrar  Ctrl-W w cambiar panel     exit terminar',
     \ ' F2 a F10 también funcionan en la terminal, en Codex y en Tig',
+    \ ' Espacio y    Ratón: selección del terminal / navegación en Vim',
     \ ' F12 o Espacio c    Codex    F12 ocultar y volver    /quit salir',
     \ ' Mayús+F12 o Espacio r    Historial de todos los proyectos    :CodexResume',
     \ ' F5 alternar Tig    u preparar/retirar    C commit    q salir de Tig',

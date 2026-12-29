@@ -97,6 +97,15 @@ with tempfile.TemporaryDirectory() as tmp:
     try:
         send('', 0.8)
         check("[winnr('$'), &ft, exists('g:external_rc')]", [2,'',0])
+        # Copia local por defecto. El clic derecho nunca debe invocar NetrwLocalRm.
+        check('&mouse', '')
+        send(' y')
+        send(':1wincmd w\r')
+        check("[&ft, &mouse, maparg('<RightMouse>', 'n'), maparg('<RightMouse>', 'x')]",
+              ['netrw', 'a', '', ''])
+        send(' y')
+        check('&mouse', '')
+        send(b'\x17l')
         send(F[2])
         check("winnr('$')", 1)
         # El panel de Bash captura las funciones sin consumir el comando a medias.
@@ -104,11 +113,13 @@ with tempfile.TemporaryDirectory() as tmp:
             if mode != 'completo':
                 send(':Modo ' + mode + '\r')
             send(F[4], 0.3)
+            check('&mouse', '', True)
             send('echo ' + mode)
             send(F[2], 0.25)
-            check("[&ft, winnr('$'), len(term_list())]", ['netrw', windows, 1])
+            check("[&ft, winnr('$'), len(term_list()), &mouse]", ['netrw', windows, 1, ''])
             send(F[2])
             send(b'\x17j' if mode == 'completo' else F[4])
+            check('&mouse', '', True)
             send(' intacto > estado.txt\r', 0.25)
             assert (project/'estado.txt').read_text() == mode + ' intacto\n', bytes(trace[-600:])
             send(F[4])
@@ -178,7 +189,7 @@ with tempfile.TemporaryDirectory() as tmp:
         send(F[4], 0.3)
         send("var=ok\r")
         send(F[4])
-        check('&buftype', '')
+        check('[&buftype, &mouse]', ['', ''])
         # Se prueba el panel sin conectar a un servicio ni usar credenciales.
         send(":let g:origpath = $PATH | let $PATH = $HOME\r")
         send(F[12])
@@ -197,9 +208,10 @@ with tempfile.TemporaryDirectory() as tmp:
         fake.chmod(0o700)
         send(":let $PATH = $HOME . ':' . g:origpath\r")
         send(F[12], 0.3)
+        check('&mouse', '', True)
         send('uno\r')
         send(F[12])
-        check("[&buftype, len(term_list())]", ['', 2])
+        check("[&buftype, len(term_list()), &mouse]", ['', 2, ''])
         send(' c', 0.3)
         send('dos\r')
         send(b'\x17w')
@@ -221,7 +233,7 @@ with tempfile.TemporaryDirectory() as tmp:
         send(F[10])
         send('\r')  # Cancelar por defecto sin enviar nada a Codex.
         send(SHIFT_F12, 0.3)
-        check("[get(b:, 'mini_resume', 0), len(term_list())]", [1, 3], True)
+        check("[get(b:, 'mini_resume', 0), len(term_list()), &mouse]", [1, 3, ''], True)
         send('selector\r')
         send(SHIFT_F12)
         check('&buftype', '')
@@ -360,13 +372,15 @@ with tempfile.TemporaryDirectory() as tmp:
         send(':let $MINIVIM_CODEX_NO_DAEMON = "1"\r')
         for key in (F[12], SHIFT_F12):
             send(key, 0.3)
+            check('&mouse', '', True)
             send('texto')
             send(F[2], 0.25)
-            check("[&ft, len(term_list())]", ['netrw', 1])
+            check("[&ft, len(term_list()), &mouse]", ['netrw', 1, ''])
             send(F[2])
             send(key, 0.25)
             send(' pendiente\r')
             send('/quit\r', 0.35)
+            check('&mouse', '')
             check("[getline('$'), &modified, len(term_list())]", ['BORRADOR', 1, 0])
             assert (home/'input.log').read_text().splitlines()[-1].endswith(' texto pendiente')
         assert (home/'args.log').read_text().splitlines()[-2:] == [
