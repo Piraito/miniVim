@@ -1,4 +1,4 @@
-" miniVim 0.6.0 · Vim 8.2+ para terminal
+" miniVim 0.6.1 · Vim 8.2+ para terminal
 set nocompatible
 scriptencoding utf-8
 let &runtimepath = escape($VIMRUNTIME, ', ')
@@ -474,7 +474,7 @@ function! s:Help() abort
   let b:mini_help = 1
   setlocal buftype=nofile bufhidden=wipe noswapfile nonumber nobuflisted wrap linebreak
   call setline(1, [
-    \ ' miniVim  0.6.0  |    q para volver',
+    \ ' miniVim  0.6.1  |    q para volver',
     \ ' Espacio m rotar    Espacio 1/2/3 fijar    Espacio a auto    :Modo consultar',
     \ ' i escribir    Esc modo normal     :w guardar     F10 o Espacio q salir',
     \ ' F2 árbol      Intro abrir         % crear     d carpeta     R renombrar',

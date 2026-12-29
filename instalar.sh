@@ -45,6 +45,11 @@ if [[ ${1:-} == --actualizar ]]; then
     [mini.vim]=ed233d0a3e20ef33d9e081f148c1b7c84afa136a
     [README.md]=df579059369f0f1189461f7f6fd5d8f27c031fe1
   )
+  declare -A v060=(
+    [minivim]=8828c01f25dfc7cff2109eb34bd0e9512d1c992a
+    [mini.vim]=492103970fd69a661cd89ae653d1a65bedec04fa
+    [README.md]=52d7bdaaa28b65eeebd7f39fef13e6916456b8f1
+  )
   known_copy() {
     local file=$1 target=$2 hash
     [[ -f "$target" && ! -L "$target" ]] || return 1
@@ -53,6 +58,7 @@ if [[ ${1:-} == --actualizar ]]; then
     [[ "$hash" == "${original[$file]}" || "$hash" == "${v02[$file]}" ||
        "$hash" == "${v03[$file]}" || "$hash" == "${v04[$file]}" ||
        "$hash" == "${v050[$file]}" || "$hash" == "${v051[$file]}" ||
+       "$hash" == "${v060[$file]}" ||
        ( "$file" == README.md && "$hash" == 40cdfa3e1258f4bf7024046bece49fb426aa77aa ) ]]
   }
   for file in minivim mini.vim README.md; do

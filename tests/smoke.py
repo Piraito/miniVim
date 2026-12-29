@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import pty
 import select
+import shutil
 import subprocess
 import tempfile
 import termios
@@ -44,6 +45,33 @@ def check(expr, expected, terminal=False):
     print('OK', expr, actual, flush=True)
 
 
+def check_launcher(exe):
+    with tempfile.TemporaryDirectory(prefix='miniVim test ') as folder:
+        root = Path(folder)
+        tools = root / 'bin'
+        tools.mkdir()
+        for cmd in 'bash dirname readlink vim git tig rg uname sort sed'.split():
+            (tools / cmd).symlink_to(shutil.which(cmd))
+        env = dict(os.environ, HOME=folder, PATH=str(tools))
+
+        def report(**options):
+            return subprocess.check_output([exe, '--check'], env={**env, **options}, text=True)
+
+        assert 'no encontrado' in report()
+        extensions = root / '.vscode-server/extensions'
+        for version in ('1.9', '1.10', '1.11'):
+            cli = extensions / f'openai.chatgpt-{version}/bin/linux-{os.uname().machine}/codex'
+            cli.parent.mkdir(parents=True)
+            cli.touch(mode=0o600 if version == '1.11' else 0o700)
+        detected = report()
+        assert 'openai.chatgpt-1.10/' in detected and '--no-daemon' in detected, detected
+        assert '--no-daemon' not in report(MINIVIM_CODEX_NO_DAEMON='0')
+        (tools / 'codex').touch(mode=0o700)
+        standalone = report()
+        assert str(tools / 'codex') in standalone and '--no-daemon' not in standalone
+        print('OK · Detección de la extensión y prioridad de la CLI independiente')
+
+
 with tempfile.TemporaryDirectory() as tmp:
     home = Path(tmp)
     project = home / 'Proyecto de audio'
@@ -59,6 +87,7 @@ with tempfile.TemporaryDirectory() as tmp:
     subprocess.run(['git', 'init', '-q', str(project)], check=True)
     subprocess.run(['bash', str(BASE/'instalar.sh')], check=True)
     exe = home / '.local/bin/minivim'
+    check_launcher(exe)
     trace = bytearray()
     cols = int(os.getenv('MINIVIM_TEST_COLS', '112'))
     pid, fd = pty.fork()

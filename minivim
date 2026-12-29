@@ -14,14 +14,30 @@ if ! vim -Nu NONE -i NONE -n -es -c 'if v:version < 802 || !has("terminal") || !
   echo 'Se requiere Vim 8.2 o posterior con terminal, sintaxis y netrw. Comprueba la instalación de vim y vim-runtime.' >&2
   exit 1
 fi
+# Priorizar la CLI del usuario. VS Code Server instala una copia por versión.
+extensions="$HOME/.vscode-server/extensions"
+codex_bin=$(type -P codex || true)
+if [[ -z $codex_bin && -d $extensions ]]; then
+  arch=$(uname -m)
+  while IFS= read -r -d '' candidate; do
+    [[ -f $candidate && -x $candidate ]] || continue
+    codex_bin=$candidate
+    export PATH="$PATH:${candidate%/*}"
+    break
+  done < <(printf '%s\0' "$extensions"/openai.chatgpt-*/bin/linux-"$arch"/codex | sort -zrV)
+fi
+if [[ $codex_bin == "$extensions"/openai.chatgpt-*/bin/linux-*/codex ]]; then
+  export MINIVIM_CODEX_NO_DAEMON=${MINIVIM_CODEX_NO_DAEMON:-1}
+fi
 if [[ ${1:-} == --check ]]; then
   for cmd in vim git tig rg; do "$cmd" --version | sed -n 1p; done
-  if command -v codex >/dev/null; then
-    echo "Codex CLI (opcional): $(command -v codex)"
+  if [[ -n $codex_bin ]]; then
+    echo "Codex CLI (opcional): $codex_bin"
+    if [[ ${MINIVIM_CODEX_NO_DAEMON:-} == 1 ]]; then echo 'Codex: --no-daemon'; fi
   else
     echo 'Codex CLI (opcional): no encontrado en PATH'
   fi
-  echo 'miniVim 0.6.0 · Dependencias disponibles'
+  echo 'miniVim 0.6.1 · Dependencias disponibles'
   exit 0
 fi
 if [[ $# -eq 1 && -d $1 ]]; then

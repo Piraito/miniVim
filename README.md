@@ -47,10 +47,11 @@ export PATH="$HOME/.local/bin:$PATH"
 
 ### Abrir un proyecto
 
-Al pasar una carpeta, miniVim la utiliza como raíz de las búsquedas y directorio inicial de la consola. Al pasar varios archivos, los abre en pestañas y toma como raíz el directorio de trabajo actual.
+Escribe `minivim` para trabajar en la carpeta actual. También puedes indicar otra carpeta como raíz de las búsquedas y directorio inicial de la consola. Si indicas varios archivos, se abren en pestañas.
 
 ```bash
-minivim .
+minivim
+minivim ~/proyectos
 minivim README.md mini.vim
 ```
 
@@ -132,7 +133,9 @@ Pulsa **F2** desde la consola para mostrar u ocultar el árbol. Si estabas escri
 
 ## Codex CLI opcional
 
-Si quieres usar el panel, sigue la [guía de instalación de Codex CLI](https://developers.openai.com/codex/cli/). Comprueba que `codex --version` funciona e inicia sesión con `codex login`. En equipos sin navegador puedes probar `codex login --device-auth`.
+Arranca con `minivim`. El lanzador utiliza primero el ejecutable `codex` del `PATH`. Si falta, busca la versión ejecutable más reciente de Codex para Linux en las extensiones de VS Code Server de tu usuario. La detección se repite en cada arranque, sin modificar tu perfil de shell. Puedes comprobar qué ejecutable se ha elegido con `minivim --check`.
+
+Si necesitas instalar Codex, sigue la [guía de instalación de Codex CLI](https://developers.openai.com/codex/cli/). Comprueba que `codex --version` funciona e inicia sesión con `codex login`. En equipos sin navegador puedes probar `codex login --device-auth`.
 
 Desde un proyecto de confianza pulsa **F12** o ejecuta `:Codex`. El panel ocupa la pantalla en compacto. En intermedio se abre a la derecha a partir de 100 columnas y en completo a partir de 120. Por debajo de esos umbrales aparece abajo.
 
@@ -141,13 +144,7 @@ Desde un proyecto de confianza pulsa **F12** o ejecuta `:Codex`. El panel ocupa 
 - Al ocultar el panel se comprueban los cambios en disco. También puedes ejecutar `:checktime` y revisar las diferencias con **F5**.
 - Si el panel se cierra al arrancar, ejecuta `codex` en **F4** para leer el diagnóstico.
 
-Si tu ejecutable de Codex indica que necesita `--no-daemon` y has comprobado que así arranca en la consola, puedes activar esa opción solo para esta sesión de miniVim.
-
-```bash
-MINIVIM_CODEX_NO_DAEMON=1 minivim .
-```
-
-En esa sesión miniVim añade `--no-daemon` tanto al abrir Codex como al retomar una conversación. Por defecto deja que la CLI elija cómo arrancar.
+Con la copia de `~/.vscode-server/extensions/openai.chatgpt-*/bin/linux-*/codex`, miniVim añade automáticamente `--no-daemon` al abrir o retomar un chat. Para ajustar este comportamiento, la variable opcional `MINIVIM_CODEX_NO_DAEMON` admite `0` para desactivarlo y `1` para forzarlo.
 
 ### Retomar una conversación
 
