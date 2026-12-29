@@ -181,7 +181,9 @@ Al abrir el selector, miniVim ejecuta `codex resume --all --include-non-interact
 
 El proceso de **F12** permanece independiente, con su borrador intacto. Cada atajo muestra u oculta su propio proceso. Para elegir otro chat dentro de la sesión retomada, usa `/resume` en Codex. Para cerrarla, usa `/quit`.
 
-Si ya estás escribiendo en la terminal, pulsa **Ctrl+W** y después **N** mayúscula para pasar al modo normal de terminal antes de usar **Espacio r**. Así puedes escribir espacios y letras en el chat sin activar atajos. Si el teclado o el emulador interceptan Mayús+F12, utiliza la secuencia con Espacio.
+Si ya estás escribiendo en la terminal, pulsa **Ctrl+W** y después **N** mayúscula para pasar al modo normal de terminal antes de usar **Espacio r**. Así puedes escribir espacios y letras en el chat sin activar atajos.
+
+miniVim reconoce las secuencias `Esc [24;2~` y `Esc [34~` para **Mayús+F12**. Si tu terminal envía únicamente `Esc` o reserva esa combinación, usa **Espacio r**.
 
 ## Actualización
 

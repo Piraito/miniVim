@@ -1,4 +1,4 @@
-" miniVim 0.7.0 · Vim 8.2+ para terminal
+" miniVim 0.7.1 · Vim 8.2+ para terminal
 set nocompatible
 scriptencoding utf-8
 let &runtimepath = escape($VIMRUNTIME, ', ')
@@ -526,7 +526,7 @@ function! s:Help() abort
   let b:mini_help = 1
   setlocal buftype=nofile bufhidden=wipe noswapfile nonumber nobuflisted wrap linebreak
   call setline(1, [
-    \ ' miniVim  0.7.0  |    q para volver',
+    \ ' miniVim  0.7.1  |    q para volver',
     \ ' Espacio m rotar    Espacio 1/2/3 fijar    Espacio a auto    :Modo consultar',
     \ ' i escribir    Esc modo normal     :w guardar     F10 o Espacio q salir',
     \ ' F2 árbol      Intro abrir         % crear     d carpeta     R renombrar',
@@ -573,6 +573,10 @@ if &term =~# '^\%(screen\|tmux\)'
   execute "set <F24>=\<Esc>[24;2~"
 endif
 let s:actions.F24 = s:actions['S-F12']
+" Algunos perfiles envían ESC [34~. Reconocer la secuencia completa sin
+" mapear Esc en modo terminal ni sustituir la secuencia de F12.
+execute "set <t_zR>=\<Esc>[34~"
+let s:actions.t_zR = s:actions['S-F12']
 for s:key in keys(s:actions)
   let s:lhs = '<' . s:key . '> '
   let s:rhs = ":call <SID>FunctionKey('" . s:key . "')<CR>"

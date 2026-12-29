@@ -14,6 +14,7 @@ import time
 import signal
 
 SHIFT_F12 = b'\x1b[24;2~'
+SHIFT_F12_ALT = b'\x1b[34~'
 RESUME = 'resume --all --include-non-interactive'
 BASE = Path(__file__).resolve().parents[1]
 F = {2:b'\x1bOQ', 3:b'\x1bOR', 4:b'\x1bOS', 5:b'\x1b[15~', 6:b'\x1b[17~',
@@ -261,10 +262,14 @@ with tempfile.TemporaryDirectory() as tmp:
         check_zoom(True)
         send(F[10])
         send('\r')  # Cancelar por defecto sin enviar nada a Codex.
-        send(SHIFT_F12, 0.3)
+        send(SHIFT_F12_ALT, 0.3)
         check("[get(b:, 'mini_resume', 0), len(term_list()), &mouse]", [1, 3, ''], True)
         send('selector\r')
         send(SHIFT_F12)
+        check('&buftype', '')
+        send(SHIFT_F12_ALT, 0.25)
+        check("get(b:, 'mini_resume', 0)", 1, True)
+        send(SHIFT_F12_ALT)
         check('&buftype', '')
         send(' r', 0.25)
         send('retomado\r')
@@ -395,7 +400,7 @@ with tempfile.TemporaryDirectory() as tmp:
         send(b'\x17N')
         send(' r', 0.25)
         check("[getline('$'), &modified, winnr('$')]", ['BORRADOR', 1, 1])
-        send(b'i' + SHIFT_F12, 0.3)
+        send(b'i' + SHIFT_F12_ALT, 0.3)
         check("[get(b:, 'mini_resume', 0), winnr('$')]", [1, 1], True)
         send('/quit\r', 0.35)
         check("[getline('$'), &modified, len(term_list())]", ['BORRADOR', 1, 0])
